@@ -46,6 +46,8 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 ## How it is put together
 
 - `src/main.js` loads the data, builds the world and runs the loop. `src/ui.js` is every menu and the HUD.
+- `src/loading.js` is the loading screen: the list is in `index.html`, the 3D model of campus behind it is built in
+  `src/model.js` and drawn by `src/model-view.js` in a worker, so it keeps moving while the page is busy.
 - `src/look.js` holds the palette and the shared lighting. `src/sky.js` holds time of day and weather.
 - `src/landmarks/` has one file per landmark. Its README explains how to add another.
 - `labs/landmark.html` shows landmarks with a free camera (`?only=turtle-pond`).
