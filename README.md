@@ -1,8 +1,7 @@
-# Techer Days
+# Caltech Simulator
 
 A small, walkable Caltech in the browser: golden hour, changing weather, turtles, a cannon and frozen pumpkins.
-Unofficial fan project, not affiliated with or endorsed by Caltech. The name is a working title: change it in
-`index.html` (the `<title>` and the `<h1>`).
+Unofficial fan project, not affiliated with or endorsed by Caltech.
 
 ## Run it
 
@@ -23,7 +22,7 @@ Then open http://localhost:5390. There is no build step and nothing to install. 
 | F | Rocket boosters on or off. Space climbs, C sinks |
 | E | Do the thing on screen |
 | Q, R | Wave, ring the bell |
-| J, M, Esc | Journal, map and fast travel, menu |
+| J, M, Esc | Journal, map (search for a place or click anywhere to go there), menu |
 
 On a phone: left thumb moves, right thumb looks, buttons do the rest.
 

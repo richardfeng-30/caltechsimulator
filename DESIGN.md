@@ -1,6 +1,6 @@
-# Techer Days: design
+# Caltech Simulator: design
 
-An unofficial, walkable Caltech. (Working title; it lives in one place, `index.html`.)
+An unofficial, walkable Caltech.
 
 ## Your answers (verbatim)
 1. **Campus:** Caltech
