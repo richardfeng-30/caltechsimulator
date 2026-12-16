@@ -1,0 +1,69 @@
+# Techer Days
+
+A small, walkable Caltech in the browser: golden hour, changing weather, turtles, a cannon and frozen pumpkins.
+Unofficial fan project, not affiliated with or endorsed by Caltech. The name is a working title: change it in
+`index.html` (the `<title>` and the `<h1>`).
+
+## Run it
+
+```bash
+python3 tools/serve.py 5390
+```
+
+Then open http://localhost:5390. There is no build step and nothing to install. It needs a browser with WebGL 2.
+
+## Controls
+
+| Keys | Action |
+| --- | --- |
+| W A S D, mouse | Move, look (scroll to zoom) |
+| Shift | Run, or go faster on anything |
+| Space | Jump. Press again in the air, or after stepping off a roof, to fly |
+| 1 2 3 4 | Walk, skip, bike, scooter |
+| F | Rocket boosters on or off. Space climbs, C sinks |
+| E | Do the thing on screen |
+| Q, R | Wave, ring the bell |
+| J, M, Esc | Journal, map and fast travel, menu |
+
+On a phone: left thumb moves, right thumb looks, buttons do the rest.
+
+## Things to do
+
+- **Turtle Pond:** feed the turtles.
+- **Caltech Hall:** take the lift up, take a frozen pumpkin from the crate, aim for the target. Try it after dark.
+- **Murder Alley:** a timed run from Annenberg to Red Door. Also worth trying after dark.
+- **Fleming Cannon:** light the fuse.
+- **Everywhere:** squirrels. Walk up slowly.
+
+## Publish it
+
+```bash
+python3 tools/build.py
+```
+
+This fills `dist/` with a plain static site (about 3 MB). Any free static host works: GitHub Pages, Cloudflare Pages,
+Netlify or itch.io. Keep the OpenStreetMap credit visible.
+
+## How it is put together
+
+- `src/main.js` loads the data, builds the world and runs the loop. `src/ui.js` is every menu and the HUD.
+- `src/look.js` holds the palette and the shared lighting. `src/sky.js` holds time of day and weather.
+- `src/landmarks/` has one file per landmark. Its README explains how to add another.
+- `labs/landmark.html` shows landmarks with a free camera (`?only=turtle-pond`).
+- `tools/bake_caltech.py` rebuilds `data/caltech.json` from OpenStreetMap and USGS. `tools/bake_roofs.py` (needs
+  `shapely`) rebuilds the hip roofs.
+- `DESIGN.md` records the brief and the choices made.
+
+## Accuracy
+
+Streets, paths, footprints and terrain come from real data. The nine landmarks were modelled by hand from photographs.
+Other buildings have generic facades. Building heights are partly estimated, many trees are scattered by rule, and the
+clutter in Murder Alley (pipes, tanks, dumpsters) is invented along the real service road.
+
+## Credits
+
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL.
+- Terrain: USGS 3D Elevation Program (public domain).
+- [three.js](https://threejs.org) r170, MIT (`vendor/three/LICENSE`).
+- [Rubik](https://fonts.google.com/specimen/Rubik), SIL Open Font License (`vendor/fonts/LICENSE`).
+- Started from the campus toolkit, MIT (`LICENSE`).

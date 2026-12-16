@@ -1,0 +1,189 @@
+// look.js: the palette, the shared uniforms, and the shader chunks every material uses (noise, shadows, light, fog).
+// Shaders write linear HDR; post.js does the tone curve and sRGB. Time of day and weather only ever touch U (sky.js).
+import * as THREE from 'three';
+
+export const palette = {
+  stucco: '#e6d3ae', trim: '#f0e4ca', base: '#c9b48e', tile: '#a9674b', concrete: '#f1ece0', panel: '#cfc6b6',
+  glass: '#3d4a52', roof: '#dcd6ca', metal: '#8d9296', darkMetal: '#4a4b4d', wood: '#7a5236', brick: '#a3553b',
+  ground: '#8a8b68', grass: '#75895a', park: '#6f8456', wood_: '#697d50', pitch: '#6f8f58', water: '#4f7f7c',
+  path: '#d9ccb4', road: '#7c7a78', steps: '#cfc1a8', paving: '#a8a099', curb: '#c8beaa', soil: '#8a6a4a',
+  broad: '#5f7a4a', oak: '#546b44', olive: '#8a9479', palm: '#73854e', conifer: '#4c6549', jacaranda: '#9b86c9', trunk: '#77695a',
+  orange: '#ff6c0c', ink: '#3a2a1e', paper: '#fff6e6', red: '#b3261e', window: '#ffc27a',
+};
+
+// Value noise in a small tiling texture (r, g, b, a = four independent fields): no sin() hashes in hot shaders.
+function noiseTexture(n = 256) {
+  let s = 1234567; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const a = new Uint8Array(n * n * 4); for (let i = 0; i < a.length; i++) a[i] = rnd() * 255;
+  const t = new THREE.DataTexture(a, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+
+const V = (...a) => ({ value: new THREE.Vector3(...a) }), F = v => ({ value: v });
+export const U = {
+  uTime: F(0), uSunDir: V(0.5, 0.5, 0.2), uSunTint: V(1.9, 1.5, 1.05), uSkyAmb: V(0.42, 0.5, 0.66), uBounce: V(0.3, 0.22, 0.14),
+  uHorizon: V(0.8, 0.75, 0.7), uHorizonSun: V(1.2, 0.9, 0.6), uSkyTop: V(0.2, 0.4, 0.8), uSkyMid: V(0.5, 0.65, 0.85), uSunColor: V(1, 0.8, 0.5),
+  uFog: { value: new THREE.Vector4(0.00035, 0.0001, 1 / 40, 0.93) },
+  uNight: F(0), uWet: F(0), uCloud: F(0.3), uWind: { value: new THREE.Vector2(1, 0.4) }, uFlash: F(0), uLamp: F(0),
+  uNoise: { value: noiseTexture() },
+  uShadow0: F(null), uShadow1: F(null), uShadowM0: { value: new THREE.Matrix4() }, uShadowM1: { value: new THREE.Matrix4() }, uShadowOn: F(1),
+  uDynP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uDynC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, // four moving lights: xyz + radius
+  uLampMap: F(null), uLampRect: { value: new THREE.Vector4(1e6, 1e6, 1, 1) }, // rgb = lamplight on the ground, a = ground height (props.js)
+};
+
+export const COMMON = /* glsl */`
+precision highp sampler2DShadow;
+uniform float uTime, uNight, uWet, uCloud, uShadowOn, uFlash, uLamp; uniform vec2 uWind; uniform sampler2D uNoise;
+uniform vec3 uSunDir, uSunTint, uSkyAmb, uBounce, uHorizon, uHorizonSun, uSkyMid, uSkyTop; uniform vec4 uFog;
+uniform sampler2D uLampMap; uniform vec4 uLampRect; uniform vec4 uDynP[4]; uniform vec3 uDynC[4];
+uniform sampler2DShadow uShadow0, uShadow1; uniform mat4 uShadowM0, uShadowM1;
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec4 noise(vec2 p) { return texture2D(uNoise, p / 256.0); }           // one lattice cell per unit
+float fbm(vec2 p) { return noise(p).r * 0.5 + noise(p * 2.03 + 17.0).g * 0.3 + noise(p * 4.1 + 41.0).b * 0.2; }`;
+
+export const SHADOW = /* glsl */`
+float tap(sampler2DShadow s, vec3 p, float r) {
+  return (texture(s, p) * 2.0 + texture(s, p + vec3(r, r * .4, 0)) + texture(s, p + vec3(-r * .4, r, 0)) + texture(s, p + vec3(-r, -r * .4, 0)) + texture(s, p + vec3(r * .4, -r, 0))) / 6.0;
+}
+float shadowAt(vec3 wp, vec3 n) {
+  if (uShadowOn < 0.5) return 1.0;
+  vec3 q = wp + n * 0.06 + uSunDir * 0.04;
+  vec3 a = (uShadowM0 * vec4(q, 1.0)).xyz; vec2 e = abs(a.xy - 0.5);
+  float m = max(e.x, e.y), s0 = 1.0, s1 = 1.0;
+  if (m < 0.5 && a.z < 1.0) s0 = tap(uShadow0, vec3(a.xy, a.z - 0.0004), 0.0007);
+  if (m > 0.42) {
+    vec3 b = (uShadowM1 * vec4(q + n * 0.35, 1.0)).xyz; vec2 f = abs(b.xy - 0.5); float k = max(f.x, f.y);
+    if (k < 0.5 && b.z < 1.0) s1 = mix(tap(uShadow1, vec3(b.xy, b.z - 0.0008), 0.0005), 1.0, smoothstep(0.42, 0.5, k));
+  }
+  return mix(s0, s1, smoothstep(0.42, 0.5, m));
+}
+float cloudShade(vec2 p) { // slow cloud shadows drifting over the ground
+  float c = fbm(p / 190.0 + uTime * 0.004 * uWind);
+  return 1.0 - smoothstep(0.62 - uCloud * 0.35, 0.78 - uCloud * 0.3, c) * 0.55 * min(1.0, uCloud * 1.6);
+}`;
+
+// Warm sun + cool sky from above + warm bounce from below, all multiplied into the surface's own colour, so shade keeps its hue.
+export const LIGHT = /* glsl */`
+vec3 lit(vec3 albedo, vec3 n, float shadow, vec3 wp, float wrap) {
+  float ndl = dot(n, uSunDir);
+  float s = smoothstep(-wrap, 1.0, ndl) * 1.12; s = mix(s, smoothstep(0.0, 0.35, ndl), 0.45);
+  vec3 sun = uSunTint * s * shadow * cloudShade(wp.xz);
+  vec3 amb = mix(uBounce, uSkyAmb, n.y * 0.5 + 0.5) + uBounce * 0.35 * (1.0 - abs(n.y)) + uFlash * vec3(0.9, 1.0, 1.3);
+  if (uLamp > 0.01) { vec2 q = (wp.xz - uLampRect.xy) / uLampRect.zw; if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) { vec4 m = texture2D(uLampMap, q); amb += m.rgb * uLamp * exp(-max(wp.y - m.a - 2.5, 0.0) * 0.55) * (0.7 + 0.3 * abs(n.y)); } }
+  for (int i = 0; i < 4; i++) { float r = uDynP[i].w; if (r > 0.0) { vec3 d = uDynP[i].xyz - wp; float a = max(0.0, 1.0 - dot(d, d) / (r * r)); if (a > 0.0) amb += uDynC[i] * a * a * (0.4 + 0.6 * max(dot(n, normalize(d)), 0.0)); } }
+  return albedo * (sun + amb);
+}
+vec3 lit(vec3 albedo, vec3 n, vec3 wp) { return lit(albedo, n, dot(n, uSunDir) > -0.05 ? shadowAt(wp, n) : 0.0, wp, 0.08); }`;
+
+export const FOG = /* glsl */`
+vec3 horizonColor(vec3 dir) {
+  vec2 d = normalize(dir.xz + 1e-5), s = normalize(uSunDir.xz + 1e-5);
+  return mix(uHorizon, uHorizonSun, pow(max(dot(d, s), 0.0), 3.0)) + uFlash * 0.4;
+}
+vec3 fog(vec3 col, vec3 wp) {
+  vec3 v = wp - cameraPosition; float d = length(v), k = uFog.z;
+  float fd = 1.0 - exp(-uFog.x * d);
+  float hi = abs(v.y) > 0.01 ? (exp(-k * cameraPosition.y) - exp(-k * wp.y)) / (k * v.y) * d : exp(-k * cameraPosition.y) * d;
+  float f = min(1.0 - (1.0 - fd) * exp(-uFog.y * max(hi, 0.0)), uFog.w);
+  return mix(col, horizonColor(v / max(d, 1e-3)), f);
+}`;
+export const CHUNKS = COMMON + SHADOW + LIGHT + FOG;
+
+// Depth-only materials for the shadow pass (shadow.js swaps them in). `sway` must match the colour material.
+export const SWAY = /* glsl */`
+uniform float uTime; uniform vec2 uWind; uniform sampler2D uNoise;
+vec3 sway(vec3 wp, float k) { // slow gusts over a small flutter; k grows toward the tips
+  float g = texture2D(uNoise, (wp.xz * 0.06 - uWind * uTime * 1.3) / 256.0 * 3.0).r - 0.35;
+  float w = length(uWind);
+  wp.xz += uWind * k * g * 0.55 + k * 0.05 * w * vec2(sin(uTime * 3.1 + wp.x * 1.7 + wp.y), cos(uTime * 2.7 + wp.z * 1.9));
+  return wp;
+}`;
+export const depthMaterial = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, uniforms: U,
+  vertexShader: `void main() { mat4 m = modelMatrix;
+    #ifdef USE_INSTANCING
+    m = m * instanceMatrix;
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0); }`,
+  fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }',
+});
+
+// The one material for everything coloured per vertex: landmarks, props, characters.
+// aGlow (0..1): the surface lights up at night (window panes, lamps). aTint: how much instanceColor applies.
+let solid;
+export function solidMaterial() {
+  return solid ||= new THREE.ShaderMaterial({
+    uniforms: U, vertexColors: true, side: THREE.DoubleSide,
+    vertexShader: /* glsl */`
+      varying vec3 vCol, vN, vWorld; varying float vGlow;
+      attribute float aGlow;
+      #ifdef USE_INSTANCING_COLOR
+      attribute float aTint;
+      #endif
+      void main() {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+        m = m * instanceMatrix;
+        #endif
+        vCol = color; vGlow = aGlow;
+        #ifdef USE_INSTANCING_COLOR
+        vCol *= mix(vec3(1.0), instanceColor, aTint);
+        #endif
+        vec4 wp = m * vec4(position, 1.0); vWorld = wp.xyz;
+        vN = mat3(m) * normal;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */`${CHUNKS}
+      varying vec3 vCol, vN, vWorld; varying float vGlow;
+      void main() {
+        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+        float mott = fbm((abs(n.y) > 0.5 ? vWorld.xz : vWorld.xy + vWorld.zy) * 1.3);
+        vec3 a = vCol * (0.94 + 0.12 * mott) * (1.0 - 0.25 * uWet * max(n.y, 0.0));
+        vec3 c = lit(a, n, vWorld);
+        vec3 v = normalize(cameraPosition - vWorld);
+        if (vGlow > 0.01) c += mix(uSkyMid * 0.4 * pow(1.0 - abs(dot(n, v)), 3.0), vec3(0.0), uNight) * vGlow;
+        c = fog(c, vWorld) + vec3(1.0, 0.62, 0.28) * vGlow * uLamp * 1.5;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+}
+
+// Paint a geometry one colour. All parts you merge must go through paint() so their attributes match.
+export function paint(geo, hex, { glow = 0, shade = 1 } = {}) {
+  if (geo.index) geo = geo.toNonIndexed();
+  const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r * shade, c.g * shade, c.b * shade], i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1));
+  geo.deleteAttribute('uv');
+  return geo;
+}
+
+// Still or gently moving water: sky reflection by view angle, sun glitter, rain rings.
+let water;
+export function waterMaterial() {
+  return water ||= new THREE.ShaderMaterial({
+    uniforms: { ...U, uDeep: { value: new THREE.Color(palette.water) } },
+    vertexShader: `varying vec3 vWorld; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */`${CHUNKS}
+      varying vec3 vWorld; uniform vec3 uDeep, uSunColor;
+      void main() {
+        vec2 p = vWorld.xz * 2.2;
+        vec3 a = noise(p + uTime * 0.35).rgb, b = noise(p * 1.9 - uTime * 0.28).gbr;
+        vec3 n = normalize(vec3((a.x + b.x - 1.0) * 0.16, 1.0, (a.y + b.y - 1.0) * 0.16));
+        if (uWet > 0.2) { vec2 c = vWorld.xz * 3.0, i = floor(c); vec4 h = noise(i * 7.0 + 0.5); float t = fract(uTime * 0.9 + h.b);
+          float r = length(fract(c) - 0.3 - h.rg * 0.4) - t * 0.45; n.xz += uWet * 0.5 * smoothstep(0.05, 0.0, abs(r)) * (1.0 - t); }
+        vec3 v = normalize(cameraPosition - vWorld), r = reflect(-v, n); r.y = abs(r.y);
+        float fr = 0.06 + 0.94 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
+        vec3 sky = mix(horizonColor(r), uSkyTop, smoothstep(0.0, 0.7, r.y));
+        float sh = shadowAt(vWorld, vec3(0, 1, 0));
+        vec3 c = mix(lit(uDeep, vec3(0, 1, 0), sh, vWorld, 0.1), sky, min(fr + 0.12, 0.9));
+        c += uSunTint * pow(max(dot(r, uSunDir), 0.0), 260.0) * 3.0 * sh;
+        gl_FragColor = vec4(fog(c, vWorld), 1.0);
+      }`,
+  });
+}
+
+// Tag a mesh (or a whole tree of them) as a shadow caster.
+export function casts(obj, depth = depthMaterial) { obj.traverse(o => { if (o.isMesh) { o.layers.enable(1); o.userData.depth = depth; } }); return obj; }

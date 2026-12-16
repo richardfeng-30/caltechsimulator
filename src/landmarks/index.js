@@ -1,0 +1,31 @@
+// landmarks/index.js: hand-built places. Each file default-exports build(ctx) and returns a THREE.Object3D in world
+// metres. See README.md here for the contract. A builder that throws is reported, never silently dropped.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { palette, paint, solidMaterial, waterMaterial, casts } from '../look.js';
+import { area, inside, closest } from '../geom.js';
+
+// file -> OSM ids of the extruded buildings it replaces
+export const LANDMARKS = {
+  'caltech-hall': ['w44635068'], 'turtle-pond': [], 'beckman-auditorium': ['w30086742'], 'beckman-mall': [], athenaeum: ['r364267'],
+  'olive-walk': [], 'red-door': ['w726013375'], annenberg: ['w44635014'], 'fairchild-library': ['w44635080'], 'murder-alley': [],
+};
+export const replaced = new Set(Object.values(LANDMARKS).flat());
+
+export async function buildLandmarks({ data, records, heightAt, only }) {
+  const group = new THREE.Group(), byId = new Map(records.map(r => [r.id, r])), built = {}, failed = {}, out = { trees: [], paint: [], keep: [], solids: [], lamps: [], spots: {}, updates: [] };
+  await Promise.all(Object.entries(LANDMARKS).map(async ([name, ids]) => {
+    if (only && !only.includes(name)) return;
+    try {
+      const { default: build } = await import(`./${name}.js`);
+      const obj = build({ THREE, data, records, byId, building: byId.get(ids[0]), heightAt, palette, paint, mergeGeometries, area, inside, closest, material: solidMaterial(), water: waterMaterial(), casts });
+      obj.name = `landmark:${name}`; group.add(obj); let tris = 0, calls = 0;
+      obj.traverse(o => { if (o.isMesh) { calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.count ?? 1); if (o.material !== waterMaterial() && !o.userData.depth) casts(o); } });
+      built[name] = { tris, calls }; const u = obj.userData;
+      for (const k of ['trees', 'paint', 'keep', 'solids', 'lamps']) if (u[k]) out[k].push(...u[k]);
+      if (u.update) out.updates.push(u.update);
+      Object.assign(out.spots, u.spots || {});
+    } catch (e) { failed[name] = String(e); console.error(`landmark ${name} failed:`, e); }
+  }));
+  return { group, ...out, stats: { built, failed } };
+}

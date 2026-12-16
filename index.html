@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Techer Days</title>
+<meta name="description" content="An unofficial, walkable Caltech in the browser.">
+<meta name="theme-color" content="#f0cb9c">
+<link rel="preload" href="vendor/fonts/rubik-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<link rel="stylesheet" href="src/style.css">
+<style>/* painted before anything loads */ html,body{margin:0;height:100%;background:#eec08e;overflow:hidden}#title{position:fixed;inset:0}</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Campus view"></canvas>
+
+<div id="hud" hidden>
+  <div id="sky-chip" class="chip"><span id="clock">5:00</span><span id="weather" class="dim">Clear</span></div>
+  <button id="b-menu" class="chip btn" aria-label="Menu">Menu</button>
+  <div id="timer" class="chip" hidden></div>
+  <div id="banner" aria-live="polite"><b></b><span></span></div>
+  <div id="say" hidden></div>
+  <div id="toast" class="paper" aria-live="polite"><b></b><span></span></div>
+  <button id="prompt" hidden><kbd>E</kbd><span></span></button>
+  <div id="modes" role="toolbar" aria-label="Ways to get around"></div>
+  <button id="mini" aria-label="Open map"><canvas width="264" height="264"></canvas></button>
+  <div id="place"></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="touch" hidden><button data-hold="down">Down</button><button data-tap="jump" data-hold="jump" class="big">Jump</button></div>
+</div>
+
+<div id="title">
+  <div id="curtain"></div>
+  <div class="mast">
+    <h1>Techer<br>Days</h1>
+    <p>A small walk around Caltech, at golden hour.</p>
+    <div id="loading"><div class="track"><div id="bar"></div></div><div id="status">Opening the gates</div></div>
+    <nav id="menu" hidden><button data-go="play" class="go">Start walking</button><button data-go="look">Your character</button><button data-go="keys">Controls</button><button data-go="settings">Settings</button></nav>
+  </div>
+  <p class="fine">An unofficial fan project, not affiliated with Caltech. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Terrain: USGS 3DEP.</p>
+</div>
+
+<div id="sheet" hidden><div class="paper" role="dialog" aria-modal="true"><header><h2></h2><button id="close">Done</button></header><div id="body"></div></div></div>
+<div id="fade"></div>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
