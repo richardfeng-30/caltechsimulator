@@ -24,7 +24,7 @@ const ID = { // id -> [archetype, overrides]; name renames it in the game, tiled
   ...Object.fromEntries(['w123323785', 'w123323786', 'w123323788'].map(id => [id, ['mission', { name: 'Norman Bridge Laboratory of Physics' }]])), w44635054: ['shop', { wall: '#d8ccb4', win: 4, ww: 2.4, gap: 2.4 }], w44635056: ['mid', { win: 4 }], w44635062: ['mid', {}],
   w44635071: ['mission', { win: 0 }], w44635077: ['mission', { win: 0 }], w44635063: ['mid', { win: 2 }], w44635065: ['mid', { win: 2 }], w44635196: ['parking', {}], w30794560: ['parking', {}], w30794564: ['parking', {}],
   w45095035: ['mission', {}], w1047787606: ['glass', { name: 'Chen Neuroscience Building', wall: '#c9b79a' }], w1058026917: ['glass', { wall: '#d2c6b0' }], w1478497309: ['glass', { name: 'Resnick Sustainability Institute', wall: '#a98a62', trim: '#c7a77b' }], r10138079: ['modern', { wall: '#e0d3ba', win: 3, gap: .5 }],
-  r10129302: ['mission', { tiled: 1 }], r10130305: ['mission', { h: 10, tiled: 1 }], w32735459: ['mission', { h: 10, tiled: 1 }], w32735471: ['mission', { h: 9.8, tiled: 1 }],
+  r10129302: ['mission', { name: 'Fleming Hovse', tiled: 1 }], r10130305: ['mission', { name: 'Ricketts Hovse', h: 10, tiled: 1 }], w32735459: ['mission', { name: 'Dabney Hovse', h: 10, tiled: 1 }], w32735471: ['mission', { name: 'Blacker Hovse', h: 9.8, tiled: 1 }], // the four south houses spell it with a v
   w32735362: ['dorm', { h: 7.4 }], w32735342: ['dorm', { h: 7.4 }], w32735305: ['dorm', { h: 7.4 }], r9162392: ['dorm', { win: 0 }], r333928: ['mission', {}], r364262: ['dorm', { h: 7.6 }], w45095034: ['shop', {}], w30794553: ['parking', {}],
 };
 const OLD = (x, z) => x > -262 && x < 262 && z > -5 && z < 205; // the 1920s-30s campus

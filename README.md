@@ -22,13 +22,15 @@ Then open http://localhost:5390. There is no build step and nothing to install. 
 | F | Rocket boosters on or off. Space climbs, C sinks |
 | E | Do the thing on screen |
 | Q, R | Wave, ring the bell |
-| S | Brake on the bike, which rolls on by itself |
+| S | Brake. The bike and scooter roll on by themselves |
 | J, M, Esc | Journal, map (search for a place or click anywhere to go there), menu |
 
 On a phone: left thumb moves, right thumb looks, buttons do the rest.
 
 The main controls also show along the bottom for ten seconds at the start, or until you do something. Music is off until you
 turn it up in Settings.
+
+The first visit starts on Beckman Mall. After that the game opens where you left off.
 
 ## Things to do
 

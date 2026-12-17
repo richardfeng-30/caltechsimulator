@@ -310,7 +310,7 @@ export function createUI({ audio, touch }) {
           ["E", "Do the thing on screen"],
           ["Q", "Wave"],
           ["R", "Ring the bell"],
-          ["S", "Brake on the bike, which rolls on by itself"],
+          ["S", "Brake. The bike and scooter roll on by themselves"],
           ["J", "Journal"],
           ["M", "Map"],
           ["Esc", "Menu"],

@@ -157,9 +157,9 @@ export function createCharacter(look = DEFAULT_LOOK, { pack = true } = {}) {
   const grip = (c, i, x, y, z) => { const r = c.brx + c.trx; y -= HIP + c.by; z -= c.bz; hold(c, i, x, y * Math.cos(r) + z * Math.sin(r), z * Math.cos(r) - y * Math.sin(r)); };
 
   // ---- poses: every channel eases toward its target, so modes blend into each other
-  const ch = { by: 0, bz: 0, brx: 0, brz: 0, bry: 0, trx: 0, try_: 0, hrx: 0, hry: 0, hrz: 0, a0x: 0, a0z: 0, e0: 0, a1x: 0, a1z: 0, e1: 0, h0: 0, k0: 0, f0: 0, h1: 0, k1: 0, f1: 0, s0: 0, s1: 0 }, cur = { ...ch }; let blink = 0, ride = 0, t = Math.random() * 9;
+  const ch = { by: 0, bz: 0, brx: 0, brz: 0, bry: 0, trx: 0, try_: 0, hrx: 0, hry: 0, hrz: 0, a0x: 0, a0z: 0, e0: 0, a1x: 0, a1z: 0, e1: 0, h0: 0, k0: 0, f0: 0, h1: 0, k1: 0, f1: 0, s0: 0, s1: 0 }, cur = { ...ch }; let blink = 0, ride = 0, kick = 0, t = Math.random() * 9;
   const S = Math.sin, C = Math.cos, TAU = Math.PI * 2;
-  // s: { mode, phase (0..1, two steps), speed 0..1, run 0..1, air, vy, lean, steer, throw_ (0..1), carry }
+  // s: { mode, phase (0..1, two steps), speed 0..1, run 0..1, air, vy, lean, steer, coast (rolling: both feet on the scooter), throw_ (0..1), carry }
   function pose(s, dt) {
     t += dt; const c = { ...ch }, p = s.phase * TAU, w = Math.min(1, s.speed), m = s.mode;
     c.by = S(t * 1.7) * .006; c.a0z = -.5 + w * .18; c.a1z = -c.a0z; c.e0 = c.e1 = .24; c.s0 = -.03; c.s1 = .03; c.hry = S(t * .5) * .1 * (1 - w); c.hrz = S(t * .7) * .03;
@@ -167,7 +167,7 @@ export function createCharacter(look = DEFAULT_LOOK, { pack = true } = {}) {
       const a = s.steer || 0; c.by = .228; c.bz = .10; c.brx = -.30; c.hrx = .24; c.brz = s.lean * .25; c.s0 = c.s1 = 0;
       for (const i of [0, 1]) { const k = i ? 1 : -1, gx = k * .222; stand(c, i, BB[1] - k * CRANK * C(p) + .066, BB[2] + k * CRANK * S(p) + .045, .08); grip(c, i, gx * C(a) + .12 * S(a), .797, -.36 - gx * S(a) + .12 * C(a)); } // feet on the pedals, hands on the grips
     } else if (m === 'scooter') {
-      const go = s.run < .5 ? Math.min(1, w * 3) : 0, push = go * Math.max(0, S(p)), a = s.steer || 0; c.by = .125 - push * .075; c.brx = -.10 - push * .06; c.hrx = .06; c.brz = s.lean * .18; c.s0 = 0; c.s1 = go * .22;
+      kick += ((s.run < .5 && !s.coast ? Math.min(1, w * 3) : 0) - kick) * Math.min(1, dt * 7); const go = kick, push = go * Math.max(0, S(p)), a = s.steer || 0; c.by = .125 - push * .075; c.brx = -.10 - push * .06; c.hrx = .06; c.brz = s.lean * .18; c.s0 = 0; c.s1 = go * .22;
       stand(c, 0, .2, -.05); stand(c, 1, .2 + go * (-.12 + .12 * Math.max(0, -S(p))), .16 + go * (-.06 - .27 * C(p)), -push * .3 * C(p)); for (const i of [0, 1]) { const gx = (i ? 1 : -1) * .17; grip(c, i, gx * C(a) + .09 * S(a), .82, -.40 - gx * S(a) + .09 * C(a)); }
     } else if (m === 'fly') {
       const f = w; c.brx = -.15 - f * 1.0; c.hrx = .1 + f * .78; c.brz = s.lean * .5; c.a0z = -.75 + f * .3; c.a1z = .75 - f * .3; c.a0x = -.1 - f * .5; c.a1x = -.1 - f * .5; c.e0 = c.e1 = .2; const k = S(t * 3.1) * .1; c.h0 = -.05 + k; c.h1 = -.18 - k; c.k0 = -.35 - k; c.k1 = -.62 + k; c.f0 = c.f1 = -.5; c.by = S(t * 2.2) * .05;

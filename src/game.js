@@ -7,7 +7,7 @@ import { U, paint, solidMaterial, casts } from './look.js';
 export const TASKS = [
   ['olive', 'Walk Olive Walk', 'From the west end all the way to the Athenaeum.'], ['turtles', 'Feed the turtles', 'Three bites of lettuce at the Turtle Pond.'],
   ['pumpkin', 'Drop a frozen pumpkin', 'The crate is on the roof of Caltech Hall.'], ['bullseye', 'Hit the bullseye', 'Within two metres of the centre ring.'], ['spark', 'See the spark', 'A long drop in the dark. Watch the moment it breaks.'],
-  ['cannon', 'Fire the Fleming Cannon', 'Outside Fleming House. Mind your ears.'], ['alley', 'Survive the shortcut', 'Annenberg to Red Door on foot or wheels. No flying.'], ['coffee', 'Coffee at Red Door', 'It helps. Briefly.'],
+  ['cannon', 'Fire the Fleming Cannon', 'Outside Fleming Hovse. Mind your ears.'], ['alley', 'Survive the shortcut', 'Annenberg to Red Door on foot or wheels. No flying.'], ['coffee', 'Coffee at Red Door', 'It helps. Briefly.'],
   ['squirrel', 'Befriend a squirrel', 'Walk up slowly. They know what running means.'], ['beckman', 'Land on Beckman Auditorium', 'Gently, on the roof.'], ['high', 'Fly above 200 m', 'The mountains look closer from up there.'],
 ];
 const V = (x, y, z) => new THREE.Vector3(x, y, z), v = new THREE.Vector3();

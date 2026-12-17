@@ -55,8 +55,8 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
       if (mag > .1) turn(Math.atan2(-vel.x, -vel.z), dt * M.t); jet(dt, thrust);
     } else if (wheels) { // steer: a vehicle only goes where it points
       const s0 = -vel.x * Math.sin(st.yaw) - vel.z * Math.cos(st.yaw); let s = s0; const target = mag * top, aim = mag > .08 ? Math.atan2(-(fwd.x * iy + right.x * ix), -(fwd.z * iy + right.z * ix)) : st.yaw; let d = wrap(aim - st.yaw); const k = Math.max(0, Math.cos(d));
-      // a bike rolls on by itself, easing down from a sprint to cruising speed, until S brakes or something is in the way. S turns round only once stopped and pressed again
-      const bk = st.mode === 'bike', back = iy < -.5 && Math.abs(ix) < .35; st.brake = bk && back && (st.brake || !st.back && s > .6 && Math.abs(d) > 2); st.back = back; roll = bk && free && mag <= .08 && s > .6 && st.speed > .3;
+      // a bike or scooter rolls on by itself, easing down from a sprint to cruising speed, until S brakes or something is in the way. S turns round only once stopped and pressed again
+      const back = iy < -.5 && Math.abs(ix) < .35; st.brake = back && (st.brake || !st.back && s > .6 && Math.abs(d) > 2); st.back = back; roll = free && mag <= .08 && s > .6 && st.speed > .3;
       if (st.brake) { s = Math.max(0, s - (st.ground ? M.a * 1.5 * dt : 0)); d = 0; } else if (roll) { if (st.ground) s = Math.max(Math.min(s, M.v * st.boost), s - 1.6 * dt); }
       if (st.ground) { if (!st.brake && !roll) s += THREE.MathUtils.clamp(target * (.25 + .75 * k) - s, -M.a * 1.9 * dt, M.a * dt); const rate = M.t * (1 - .45 * Math.min(1, s / M.f)); st.yaw = wrap(st.yaw + THREE.MathUtils.clamp(d * 4, -rate, rate) * dt); st.steer += (THREE.MathUtils.clamp(d, -.55, .55) - st.steer) * Math.min(1, dt * 8); vel.x = -Math.sin(st.yaw) * s; vel.z = -Math.cos(st.yaw) * s; }
     } else {
@@ -77,7 +77,7 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
     const v = st.mode === 'bike' ? bike : st.mode === 'scooter' ? scooter : null; rig.position.copy(pos); rig.rotation.set(0, st.yaw, 0);
     if (v) { const a = heightOn(-.5), b = heightOn(.5), tilt = st.ground ? Math.atan2(a - b, 1) : THREE.MathUtils.clamp(vel.y * .04, -.3, .3); v.group.position.copy(pos); v.group.rotation.set(tilt, st.yaw, st.lean * .3, 'YXZ'); rig.rotation.set(tilt, st.yaw, st.lean * .3, 'YXZ'); for (const w of v.wheels) w.rotation.x -= moved / v.R; v.steer.rotation.y = st.steer; if (v.crank) v.crank.rotation.x = -st.phase * Math.PI * 2; }
     const pk = character.packM; pk.scale.setScalar(THREE.MathUtils.clamp((pk.visible ? pk.scale.x : 0) + (st.mode === 'fly' ? dt : -dt) * 7, 0, 1)); pk.visible = pk.scale.x > 0; // the rocket pack pops on for a flight and off after it
-    character.pose({ mode: st.mode, phase: st.phase, speed: fly ? Math.min(1, st.speed / 16) : Math.min(1, st.speed / (M.v * .7)), run, air: !st.ground, vy: vel.y, lean: st.lean, steer: st.steer, carry: st.carry, throw_: st.throw_, wave: st.wave, look: THREE.MathUtils.clamp(wrap(st.camYaw - st.yaw), -.6, .6) * (mag < .1 && !fly && Math.abs(wrap(st.camYaw - st.yaw)) < 1.6 ? .7 : 0) }, dt);
+    character.pose({ mode: st.mode, phase: st.phase, speed: fly ? Math.min(1, st.speed / 16) : Math.min(1, st.speed / (M.v * .7)), run, air: !st.ground, vy: vel.y, lean: st.lean, steer: st.steer, coast: roll || st.brake, carry: st.carry, throw_: st.throw_, wave: st.wave, look: THREE.MathUtils.clamp(wrap(st.camYaw - st.yaw), -.6, .6) * (mag < .1 && !fly && Math.abs(wrap(st.camYaw - st.yaw)) < 1.6 ? .7 : 0) }, dt);
     if (free) follow(dt, M, run, moved, fly, wheels, mag); return thrust;
   }
   const heightOn = d => st.floorY === undefined ? 0 : floorAt(pos.x - Math.sin(st.yaw) * -d, pos.z - Math.cos(st.yaw) * -d, pos.y);
