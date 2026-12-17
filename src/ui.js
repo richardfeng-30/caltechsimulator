@@ -87,6 +87,43 @@ export function createUI({ audio, touch }) {
       setTimeout(() => $("#fade").classList.remove("on"), 160);
     }, 330);
   };
+
+  // ---- the controls, laid out along the bottom as the game starts
+  const tips = $("#tips");
+  for (const [keys, t] of touch
+    ? [
+        [["Left thumb"], "Move"],
+        [["Right thumb"], "Look"],
+        [["Jump", "Jump"], "Fly"],
+      ]
+    : [
+        [["W", "A", "S", "D"], "Move"],
+        [["Click"], "Look"],
+        [["Shift"], "Run"],
+        [["Space"], "Jump"],
+        [["F"], "Fly"],
+        [["E"], "Interact"],
+        [["Q"], "Wave"],
+        [["J"], "Journal"],
+        [["M"], "Map"],
+        [["Esc"], "Menu"],
+      ])
+    tips.append(
+      el("span", {}, ...keys.map((k) => el("kbd", { textContent: k })), t),
+    );
+  ui.tips = (on) => {
+    const room = (px) => $("#hud").style.setProperty("--tips", px + "px"); // the prompt moves up to make way
+    tips.classList.toggle("out", !on);
+    if (on) {
+      tips.hidden = false;
+      room(tips.offsetHeight + 8);
+    } else
+      setTimeout(() => {
+        tips.hidden = true;
+        room(0);
+      }, 400);
+  };
+
   const v = new THREE.Vector3();
   ui.tick = (dt, cam) => {
     if (sayT > 0) {

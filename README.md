@@ -26,6 +26,9 @@ Then open http://localhost:5390. There is no build step and nothing to install. 
 
 On a phone: left thumb moves, right thumb looks, buttons do the rest.
 
+The main controls also show along the bottom for ten seconds at the start, or until you do something. Music is off until you
+turn it up in Settings.
+
 ## Things to do
 
 - **Turtle Pond:** feed the turtles.

@@ -1,6 +1,6 @@
 // audio.js: every sound is synthesised. No files. A quiet generative piano carries the nostalgia.
 export function createAudio() {
-  let ctx, master, sfx, music, noiseBuf, jet, rain, wind, hum, vol = { sfx: .8, music: .5 }; const api = { ready: false, vol };
+  let ctx, master, sfx, music, noiseBuf, jet, rain, wind, hum, vol = { sfx: .8, music: 0 }; const api = { ready: false, vol };
   const env = (g, a, v, d, t = ctx.currentTime) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
   const noise = (type, f, q, dest, rate = 1) => { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(g).connect(dest); s.start(0, Math.random() * 1.5); return { s, b, g }; };
   const burst = (type, f, q, a, v, d, f2) => { if (!api.ready) return; const n = noise(type, f, q, sfx); env(n.g, a, v, d); if (f2) n.b.frequency.exponentialRampToValueAtTime(f2, ctx.currentTime + a + d); n.s.stop(ctx.currentTime + a + d + .05); };
@@ -26,6 +26,6 @@ export function createAudio() {
   // slow seventh chords under a wandering pentatonic line, felt-piano soft
   const hz = m => 440 * 2 ** ((m - 69) / 12), CH = [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 55, 61], [42, 49, 52, 57], [43, 50, 57, 59]], PENTA = [62, 64, 66, 69, 71, 74, 76, 78, 81]; let bar = 0, idx = 4;
   function note(m, t, v, d) { for (const [k, a] of [[1, 1], [2, .28], [3, .09]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = k === 1 ? 'triangle' : 'sine'; o.frequency.value = hz(m) * k * (1 + (Math.random() - .5) * .0016); o.connect(g).connect(music); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * a, t + .014); g.gain.exponentialRampToValueAtTime(.0001, t + d / k); o.start(t); o.stop(t + d + .1); } }
-  function play() { if (!api.ready) return; const t = ctx.currentTime + .1, B = .78, c = CH[bar % CH.length]; if (ctx.state === 'running' && bar % 24 < 18) { c.forEach((m, i) => note(m, t + i * .07 + (i > 1 ? B : 0), .055, 4.6)); for (let i = 0; i < 4; i++) if (Math.random() < .58) { idx = Math.max(0, Math.min(PENTA.length - 1, idx + (Math.random() * 5 | 0) - 2)); note(PENTA[idx], t + (i + (Math.random() < .25 ? .5 : 0)) * B + Math.random() * .03, .05 + Math.random() * .03, 2.6); } } bar++; setTimeout(play, B * 4000); }
+  function play() { if (!api.ready) return; const t = ctx.currentTime + .1, B = .78, c = CH[bar % CH.length]; if (vol.music > 0 && ctx.state === 'running' && bar % 24 < 18) { c.forEach((m, i) => note(m, t + i * .07 + (i > 1 ? B : 0), .055, 4.6)); for (let i = 0; i < 4; i++) if (Math.random() < .58) { idx = Math.max(0, Math.min(PENTA.length - 1, idx + (Math.random() * 5 | 0) - 2)); note(PENTA[idx], t + (i + (Math.random() < .25 ? .5 : 0)) * B + Math.random() * .03, .05 + Math.random() * .03, 2.6); } } bar++; setTimeout(play, B * 4000); }
   return api;
 }
