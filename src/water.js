@@ -90,7 +90,7 @@ export function waterMaterial() {
         float white = min(1.0, max(foam * 0.92, max(arcs * 0.55, curl)) * mix(0.35, 1.0, fade)); o = mix(o, L * vec3(0.80, 0.88, 0.88) * mix(1.0, 0.80 + 0.2 * smoothstep(0.44, 0.50, sn((flow > 0.0 ? vec2(vRun.y * 15.0, (vRun.x - T * flow) * 2.6) : vWorld.xz * 8.0 + dr * 5.0)).b), smoothstep(0.3, 0.8, foam)), white); // foam in two tones
         // the sun breaks into sparks
         vec3 r2 = reflect(-V, normalize(vec3(-s.x * 1.5 - c.x * 0.16, 1.0, -s.y * 1.5 - c.y * 0.16))); float sp = max(dot(r2, uSunDir), 0.0); o += sun * (pow(sp, 46.0) * 0.16 + smoothstep(0.984, 0.994, sp) * smoothstep(0.42, 0.6, nc.a) * 2.6) * (1.0 - foam);
-        gl_FragColor = vec4(fog(o, vWorld), 1.0);
+        gl_FragColor = vec4(fog(o, vWorld), 0.0);
       }`,
   });
   water.userData.water = true; return water;

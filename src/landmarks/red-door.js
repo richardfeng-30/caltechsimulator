@@ -36,7 +36,7 @@ export default function build({ THREE, building: b, heightAt, paint, mergeGeomet
     const adv = h * (w + gap), x0 = -(str.length * adv - h * gap) / 2;
     [...str].forEach((ch, i) => { for (const [p, q, r, s] of GLYPH[ch] || []) {
       const ax = x0 + i * adv + p * h * w, ay = q * h, bx = x0 + i * adv + r * h * w, by = s * h, L = Math.hypot(bx - ax, by - ay), k = h * t / 2, ux = (bx - ax) / L * k, uy = (by - ay) / L * k, e = p !== r && q !== s ? .3 : 1; // diagonals stop short so corners stay clean
-      poly([[ax - ux * e - uy, ay - uy * e + ux], [bx + ux * e - uy, by + uy * e + ux], [bx + ux * e + uy, by + uy * e - ux], [ax - ux * e + uy, ay - uy * e - ux]].map(([a, v]) => f.P(mid + f.right * a, y + v, d)), c, glow); } });
+      poly([[ax - ux * e - uy, ay - uy * e + ux], [bx + ux * e - uy, by + uy * e + ux], [bx + ux * e + uy, by + uy * e - ux], [ax - ux * e + uy, ay - uy * e - ux]].map(([a, v]) => f.P(mid + f.right * a, y + v, d)), c, -1 - glow); } });
   };
   const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const solid = (x0, z0, x1, z1, base, top) => solids.push({ rings: [rect(x0, z0, x1, z1)], base, top });

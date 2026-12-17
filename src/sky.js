@@ -87,7 +87,7 @@ export function createSky(scene) {
           vec3 cl = mix(shade, bright, mix(lightSide * (1.0 - dens * 0.35), 0.18 + 0.5 * smoothstep(0.3, 0.75, f), ov)); cl = mix(cl, dot(cl, vec3(0.3, 0.5, 0.2)) * vec3(0.95, 1.0, 1.08), ov * 0.75); cl += uSunColor * pow(sd, 10.0) * (1.0 - dens) * 0.9 * day;
           c = mix(c, cl + uFlash * 0.8, dens * smoothstep(0.01, 0.16, d.y) * 0.94);
         }
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c, 0.0);
       }` }));
   dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
 
@@ -108,7 +108,7 @@ export function createSky(scene) {
         vec3 c = a * (uSunTint * smoothstep(-0.08, 0.75, dot(normalize(n * vec3(1.5, 1.0, 1.5)), uSunDir)) * 1.15 + uSkyAmb * 0.75);
         float haze = clamp(1.0 - exp(-(dist - 900.0) * 0.00019) + uFog.x * 420.0 - 0.12 + exp(-max(vW.y, 0.0) * 0.011) * 0.34, 0.0, 0.995);
         c = mix(c, mix(horizonColor(d), uSkyMid, 0.35) * (1.0 - 0.3 * smoothstep(0.75, 1.0, uCloud) * smoothstep(60.0, 700.0, vW.y)), haze);
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c, 0.0);
       }` }));
   hills.frustumCulled = false; hills.renderOrder = -9; scene.add(hills);
 

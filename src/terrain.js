@@ -72,7 +72,7 @@ export function buildTerrain(field, ground) {
         vec3 v = normalize(cameraPosition - vWorld); float fr = pow(1.0 - max(v.y, 0.0), 3.0);
         if (uWet > 0.01) { vec3 r = reflect(-v, normalize(vec3((fine - 0.5) * 0.06, 1.0, (mid - 0.5) * 0.06)));
           c = mix(c, mix(horizonColor(r), uSkyTop, smoothstep(0.0, 0.7, r.y)), (0.10 * uWet * (1.0 - g) + puddle * 0.75) * (0.15 + 0.85 * fr)); }
-        gl_FragColor = vec4(fog(c, vWorld), 1.0);
+        gl_FragColor = vec4(fog(c, vWorld), 0.0);
       }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'terrain'; return mesh;
 }

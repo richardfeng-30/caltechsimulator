@@ -1,6 +1,7 @@
 // trees.js: instanced trees with painted foliage, in two levels of detail, plus grass tufts around the player. A crown is a
-// handful of round clumps; each clump is a shell of leaf-cluster cards that turn to face the camera. The light comes from the
-// shape of the clump, not from the card, so no single card shows: only its leafy edge, and a soft two-step shade.
+// handful of round clumps; each clump is a shell of leaf-cluster cards that turn to face the camera. The light comes partly
+// from the shape of the clump and partly from the card's own place on it, and every card has its own green, so the crown reads
+// as many rough, nibbled tufts laid over each other by hand.
 // Trees come from OSM points, from landmarks (userData.trees), along streets, and as loose groves.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,10 +15,15 @@ export const KINDS = ['broad', 'oak', 'olive', 'palm', 'conifer', 'jacaranda'];
 function leafTexture() {
   const S = 512, c = Object.assign(document.createElement('canvas'), { width: S * 2, height: S * 2 }), x = c.getContext('2d'), r = rng(5);
   const leaf = (cx, cy, L, w, a, v) => { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(L * .25, -w, L * .72, -w, L, 0); x.bezierCurveTo(L * .72, w, L * .25, w, 0, 0); x.fill(); x.restore(); };
+  // a lumpy disc with a nibbled rim and a few holes
+  const tuft = (ox, oy, R) => { const X = ox + S / 2, Y = oy + S / 2, p = [0, 1, 2, 3].map(() => r() * 6.283), rim = a => S * R * (1 + .035 * Math.sin(a * 3 + p[0]) + .03 * Math.sin(a * 5 + p[1]) + .02 * Math.sin(a * 9 + p[2])); x.fillStyle = 'rgb(128,128,128)'; x.beginPath(); for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283, d = rim(a) * .97; x.lineTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); } x.fill();
+    for (let i = 0; i < 58; i++) { const a = i / 58 * 6.283 + (r() - .5) * .1, d = rim(a) - S * (.03 + r() * .03); if (r() < .12) continue; leaf(X + Math.cos(a) * d, Y + Math.sin(a) * d, S * (.05 + r() * .055), S * (.018 + r() * .02), a + (r() - .5) * 1.7, 112 + r() * 32); }
+    for (let i = 0; i < 54; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * S * (R - .06), k = .7 + r() * .5; leaf(X + Math.cos(a) * d, Y + Math.sin(a) * d, S * .1 * k, S * .036 * k, a + (r() - .5) * 2, 92 + r() * 72); }
+    x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = rim(a) * (i < 18 ? .96 + r() * .08 : .62 + r() * .26), k = i < 18 ? .012 + r() * .022 : .008 + r() * .012; leaf(X + Math.cos(a) * d, Y + Math.sin(a) * d, S * k * 2.6, S * k, r() * 6.283, 0); } x.globalCompositeOperation = 'source-over'; };
   const cluster = (ox, oy, rim, fill, L, w, core) => { const X = ox + S / 2, Y = oy + S / 2; x.fillStyle = 'rgb(128,128,128)'; x.beginPath(); x.arc(X, Y, S * core, 0, 7); x.fill();
     for (let i = 0; i < rim; i++) { const a = i / rim * 6.283 + (r() - .5) * .25, d = S * (core - .07 + r() * .11), k = .8 + r() * .4; leaf(X + Math.cos(a) * d, Y + Math.sin(a) * d, Math.min(S * .485 - d, S * L * k), S * w * k, a + (r() - .5) * 1.0, 108 + r() * 40); }
     for (let i = 0; i < fill; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * S * (core - .03), k = .7 + r() * .5; leaf(X + Math.cos(a) * d, Y + Math.sin(a) * d, S * L * k * .8, S * w * k * .9, a + (r() - .5) * 2, 92 + r() * 72); } };
-  cluster(0, 0, 32, 62, .145, .05, .335); cluster(S, 0, 46, 60, .19, .022, .28); cluster(0, S, 74, 90, .2, .011, .27);
+  tuft(0, 0, .40); cluster(S, 0, 46, 60, .19, .022, .28); cluster(0, S, 74, 90, .2, .011, .27);
   x.save(); x.translate(S * 1.5, S * 1.96); for (let i = 0; i < 25; i++) { const a = -Math.PI / 2 + (i - 12) * 0.115; leaf(0, 0, S * .9 * (1 - Math.abs(i - 12) * .012), 17, a, 118 + (i % 2) * 22); } x.restore();
   // colour the transparent texels too, or mips drag the pattern off its middle
   const im = x.getImageData(0, 0, S * 2, S * 2), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 128) d[i] = d[i + 1] = d[i + 2] = 128;
@@ -35,11 +41,14 @@ function finish(geo, color, tint = 0, sway = 0) { // any plain geometry, in one 
   return build({ position: geo.attributes.position.array, normal: geo.attributes.normal.array, color: c, aK: k });
 }
 const bark = new THREE.Color(palette.trunk).toArray();
-// A smooth tapering stem through a few points; radii are read along it. `flare` widens the foot.
+// A tapering stem through a few points; radii are read along it. `flare` widens the foot. It is whittled, not turned: it
+// wanders a little off its line, and is thicker here and thinner there.
+const whittle = rng(77);
 function stem(pts, r0, r1, rings = 6, seg = 7, flare = 0) {
   const curve = new THREE.CatmullRomCurve3(pts), pos = [], nor = [], col = [], ak = [], R = [], t = P(0, 0, 0), u = P(0, 0, 0), v = P(0, 0, 0);
-  for (let j = 0; j <= rings; j++) { const s = j / rings, c = curve.getPoint(s), q = (r0 + (r1 - r0) * s) * (1 + flare * Math.exp(-s * 9)); curve.getTangent(s, t); u.set(1, 0, .01).addScaledVector(t, -t.x).normalize(); v.crossVectors(t, u); const ring = [];
-    for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2832, n = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a)); ring.push([n.clone().multiplyScalar(q).add(c), n]); } R.push(ring); }
+  const r = whittle, odd = Array.from({ length: seg }, () => (r() - .5) * .22);
+  for (let j = 0; j <= rings; j++) { const s = j / rings, w = rings > 3 && j > 0 && j < rings ? r0 * .32 : 0, c = curve.getPoint(s).add(P((r() - .5) * w, 0, (r() - .5) * w)), q = (r0 + (r1 - r0) * s) * (1 + flare * Math.exp(-s * 9)); curve.getTangent(s, t); u.set(1, 0, .01).addScaledVector(t, -t.x).normalize(); v.crossVectors(t, u); const ring = [];
+    for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2832, n = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a)); ring.push([n.clone().multiplyScalar(q * (1 + (i < seg ? odd[i] + (r() - .5) * .16 : 0))).add(c), n]); } ring[seg] = ring[0]; R.push(ring); }
   for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) for (const [a, b] of [[j, i], [j, i + 1], [j + 1, i + 1], [j, i], [j + 1, i + 1], [j + 1, i]]) { const [p, n] = R[a][b]; pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); col.push(...bark); ak.push(0, 0, 0); }
   return build({ position: pos, normal: nor, color: col, aK: ak });
 }
@@ -55,7 +64,7 @@ function foliage(r, blobs, n, size, tile, crown, R, sway) {
 }
 function crownTree(seed, { h, r: R, trunk, blobs: nb, n, size, tile, flat = .82, lean = .12, fork = .55 }, lod) {
   const r = rng(seed), parts = [], c = P(0, h + R * .05, 0), top = P((r() - .5) * lean * 2, h * fork, (r() - .5) * lean * 2), blobs = [[(r() - .5) * R * .2, h + R * .42, (r() - .5) * R * .2, R * .5, flat]], low = Math.ceil(nb * .62);
-  parts.push(stem([P(0, -.4, 0), P(top.x * .2, h * fork * .45, top.z * .25), top], trunk * 1.1, trunk * .62, lod ? 2 : 6, lod ? 4 : 9, .6));
+  parts.push(stem([P(0, -.4, 0), P(top.x * .2, h * fork * .45, top.z * .25), top], trunk * 1.1, trunk * .62, lod ? 2 : 8, lod ? 4 : 9, .6));
   for (let i = 0; i < nb; i++) { const up = i >= low, a = (up ? (i - low) / (nb - low) : i / low) * 6.283 + (up ? .5 : 0) + (r() - .5) * .5, d = R * (up ? .34 : .6) * (.9 + .2 * r()), b = P(Math.cos(a) * d, h + R * (up ? .28 : -.1) + (r() - .5) * R * .16, Math.sin(a) * d); blobs.push([b.x, b.y, b.z, R * (up ? .42 : .44) * (.88 + .26 * r()), flat]);
     if (!up && (!lod || i % 2)) { const m = top.clone().lerp(b, .5); m.y -= R * .05; m.x *= 1.15; m.z *= 1.15; const s = top.clone(); s.y -= trunk * 1.6; parts.push(stem([s, m, b], trunk * .56, trunk * .05, lod ? 2 : 5, lod ? 3 : 6)); } }
   parts.push(foliage(r, blobs, lod ? n * .2 : n, lod ? size * 1.7 : size, tile, c, R, .5)); return mergeGeometries(parts);
@@ -84,30 +93,34 @@ const SPEC = {
 const TOP = { broad: 9, oak: 9, olive: 6.5, palm: 17, conifer: 12.5, jacaranda: 9 };
 
 const VERT = /* glsl */`${SWAY}
-  attribute vec3 aK, aB; attribute vec2 aC; varying vec3 vCol, vN, vWorld, vBlob, vInfo; varying vec2 vUv;
+  attribute vec3 aK, aB; attribute vec2 aC; varying vec3 vCol, vN, vWorld, vBlob, vInfo; varying vec2 vUv; varying vec4 vCard;
   void main() {
-    vUv = uv; mat4 m = modelMatrix * instanceMatrix; vec4 w = m * vec4(position, 1.0); float y = position.y, k = aK.y * 0.35 + y * y * 0.0035; vec3 s = sway(w.xyz, k);
+    vUv = uv; vCard = vec4(0.0); mat4 m = modelMatrix * instanceMatrix; vec4 w = m * vec4(position, 1.0); float y = position.y, k = aK.y * 0.35 + y * y * 0.0035; vec3 s = sway(w.xyz, k);
     vInfo = vec3(aK.z, 0.0, 0.0); vBlob = vec3(0.0);
     if (aK.z > 1.5) { // a card that faces the camera (or the sun, in the shadow pass)
       float size = length(instanceMatrix[0].xyz); vec3 move = s - w.xyz; vBlob = (m * vec4(aB, 1.0)).xyz + move; vN = (m * vec4(normal, 1.0)).xyz + move;
-      vInfo = vec3(aK.z, color.r * 10.0 * size, color.g); vCol = instanceColor * color.b;
+      vInfo = vec3(aK.z, color.r * 10.0 * size, color.g); vCol = instanceColor * color.b; vCard = vec4(s, fract(sin(dot(position, vec3(12.99, 78.23, 37.72)) + instanceMatrix[3].x) * 4375.85));
       s += (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * aC.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * aC.y) * size;
     } else { vN = mat3(instanceMatrix) * normal; vCol = mix(color, color * instanceColor, aK.x); }
     vWorld = s; gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
   }`;
-const FRAG = /* glsl */`${CHUNKS} uniform sampler2D uLeaf; uniform float uCut; varying vec3 vCol, vN, vWorld, vBlob, vInfo; varying vec2 vUv;
+const FRAG = /* glsl */`${CHUNKS} uniform sampler2D uLeaf; uniform float uCut; varying vec3 vCol, vN, vWorld, vBlob, vInfo; varying vec2 vUv; varying vec4 vCard;
   void main() {
-    vec3 v = normalize(cameraPosition - vWorld); float al = 1.0, d = length(vWorld - cameraPosition), back = pow(max(dot(-v, uSunDir), 0.0), 3.0); vec3 c;
+    vec3 v = normalize(cameraPosition - vWorld), hue = vCol; float al = 1.0, d = length(vWorld - cameraPosition), back = pow(max(dot(-v, uSunDir), 0.0), 3.0); vec3 c;
     if (vInfo.x > 0.5) {
       vec4 t = texture2D(uLeaf, vUv); al = clamp((t.a - mix(0.5, 0.3, smoothstep(40.0, 200.0, d))) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0); if (al < uCut) discard;
-      float leaf = (t.r - 0.5) * (1.0 - 0.8 * smoothstep(20.0, 90.0, d)), reach = 3.0, deep = 0.0, h = 1.0; vec3 n = normalize(vN);
-      if (vInfo.x > 1.5) { vec3 o = vWorld - vN; n = normalize(normalize(vWorld - vBlob) * 0.62 + normalize(o) * 0.5); h = clamp(o.y / vInfo.y * 0.62 + 0.6, 0.0, 1.0); deep = vInfo.z; reach = vInfo.y * 1.5; }
-      float sh = shadowAt(vWorld + uSunDir * reach, n), x = dot(n, uSunDir) + leaf * 1.5 - deep;             // step out of the tree's own shadow: its shape does that job
+      float leaf = (t.r - 0.5) * (1.0 - 0.8 * smoothstep(20.0, 90.0, d)), reach = 3.0, deep = 0.0, h = 1.0; vec3 n = normalize(vN), at = vWorld;
+      if (vInfo.x > 1.5) { // half the light goes by the whole tuft, so each one is a patch of its own green: darker, limier or browner than its neighbours
+        vec3 p = mix(vWorld, vCard.xyz, 0.7), o = p - vN; at = p; n = normalize(normalize(p - vBlob) * 0.62 + normalize(o) * 0.5); h = clamp(o.y / vInfo.y * 0.62 + 0.6, 0.0, 1.0); deep = vInfo.z; reach = vInfo.y * 1.5;
+        float odd = vCard.w - 0.5, k = fract(vCard.w * 7.3) - 0.5; leaf += odd * 0.46 * (1.0 - deep); hue *= 1.0 + vec3(0.30, 0.05, -0.45) * k + odd * 0.30; }
+      float sh = shadowAt(at + uSunDir * reach, n), x = dot(n, uSunDir) + leaf * 1.5 - deep;             // step out of the tree's own shadow: its shape does that job
       float b1 = smoothstep(-0.10, 0.12, x), b2 = smoothstep(0.50, 0.66, x) * (1.0 - deep);
-      vec3 a = mix(vCol * vec3(0.66, 0.80, 0.70) * mix(0.68, 1.0, h), vCol, b1 * (0.35 + 0.65 * sh)); a = mix(a, vCol * vec3(1.20, 1.12, 0.86), b2 * sh);
+      vec3 a = mix(hue * vec3(0.66, 0.80, 0.70) * mix(0.68, 1.0, h), hue, b1 * (0.35 + 0.65 * sh)); a = mix(a, hue * vec3(1.20, 1.12, 0.86), b2 * sh);
       c = lit(a, normalize(n + vec3(0.0, 0.7, 0.0)), 0.0, vWorld, 0.0) + a * uSunTint * cloudShade(vWorld.xz) * sh * (b1 * 0.54 + b2 * 0.24) + a * vec3(1.1, 1.15, 0.5) * uSunTint * back * 0.34 * sh * (1.0 - deep);
-    } else { vec3 n = normalize(vN); c = lit(vCol * (0.92 + 0.16 * fbm(vec2(atan(n.x, n.z) * 1.5, vWorld.y * 0.6))), n, vWorld); }
-    gl_FragColor = vec4(fog(c, vWorld), al);
+    } else { // bark: long uneven streaks
+      vec3 n = normalize(vN); float a = atan(n.x, n.z) + (noise(vWorld.xy * 2.0).a - 0.5) * 0.35, st = fbm(vec2(a * 2.6, vWorld.y * 0.9)), gap = noise(vec2(a * 5.0, vWorld.y * 1.4 + 9.0)).g;
+      c = lit(vCol * (0.72 + 0.62 * st) * (1.0 - 0.34 * smoothstep(0.66, 0.74, gap) * (1.0 - smoothstep(12.0, 45.0, d))), n, vWorld); }
+    gl_FragColor = vec4(fog(c, vWorld), al); // coverage, and (being near 1) a rough outline
   }`;
 
 export function buildTrees(data, heightAt, buildings, ground, planted, phone) {
@@ -166,7 +179,7 @@ export function buildGrass(heightAt, ground, phone) {
       void main() { vec4 w = instanceMatrix * vec4(position, 1.0); float d = distance(w.xz, uEye.xz), k = 1.0 - smoothstep(uR * 0.62, uR * 0.98, d); float base = instanceMatrix[3].y; vT = (w.y - base) / 0.2; w.y = base + (w.y - base) * k; w.xyz = sway(w.xyz, vT * 0.22); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`${CHUNKS} uniform sampler2D uMap; uniform vec4 uCore; varying vec3 vWorld; varying float vT;
       void main() { vec2 w = vWorld.xz, cv = (w - uCore.xy) / uCore.zw; vec3 a = texture2D(uMap, vec2(cv.x, 1.0 - cv.y)).rgb; float big = fbm(w * 0.06); a *= 1.0 + (smoothstep(0.40, 0.60, big) - 0.5) * 0.176; a = mix(a, a * vec3(1.12, 1.02, 0.80), smoothstep(0.52, 0.75, fbm(w * 0.11 + 30.0)) * 0.55);
-        a *= mix(0.97, 1.10, vT) * (1.0 - uWet * 0.32); vec3 v = normalize(cameraPosition - vWorld); float sh = shadowAt(vWorld, vec3(0, 1, 0)); vec3 c = lit(a, vec3(0, 1, 0), sh, vWorld, 0.1) + a * vec3(1.1, 1.2, 0.5) * uSunTint * pow(max(dot(-v, uSunDir), 0.0), 3.0) * 0.7 * vT * sh; gl_FragColor = vec4(fog(c, vWorld), 1.0); }` });
+        a *= mix(0.97, 1.10, vT) * (1.0 - uWet * 0.32); vec3 v = normalize(cameraPosition - vWorld); float sh = shadowAt(vWorld, vec3(0, 1, 0)); vec3 c = lit(a, vec3(0, 1, 0), sh, vWorld, 0.1) + a * vec3(1.1, 1.2, 0.5) * uSunTint * pow(max(dot(-v, uSunDir), 0.0), 3.0) * 0.7 * vT * sh; gl_FragColor = vec4(fog(c, vWorld), 0.0); }` });
   const im = new THREE.InstancedMesh(g, mat, max); im.frustumCulled = false; im.count = 0; im.name = 'grass'; let lx = 1e9, lz = 1e9; const A = im.instanceMatrix.array; let on = true;
   const c0 = ground.core, rd = (i, j, k) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
   return { mesh: im, set on(v) { on = v; im.visible = v; lx = 1e9; }, update(p) { if (!on) return; mat.uniforms.uEye.value.copy(p); if (Math.hypot(p.x - lx, p.z - lz) < 2.5) return; lx = p.x; lz = p.z;

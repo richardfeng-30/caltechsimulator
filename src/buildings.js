@@ -132,8 +132,9 @@ function facade() {
           vec2 id = vec2(floor(along / 0.34), floor(down / 0.42));
           col *= 1.0 + det * ((noise(id * 5.0 + 0.5).r - 0.5) * 0.34 - 0.30 * smoothstep(0.72, 1.0, rows) - 0.22 * cols * cols); col *= 0.9 + 0.26 * fbm(vWorld.xz * 0.5);
         } else if (kind > 0.5) {
-          vec2 sw = abs(n.x) > abs(n.z) ? vWorld.zy : vWorld.xy; col *= 0.93 + 0.14 * fbm(sw * vec2(1.1, 0.55));           // hand-trowelled stucco, rain streaks
-          float fw = max(fwidth(u), fwidth(v)) + 1e-4, detail = 1.0 - smoothstep(0.10, 0.42, fw);
+          vec2 sw = abs(n.x) > abs(n.z) ? vWorld.zy : vWorld.xy;
+          float fw = max(fwidth(u), fwidth(v)) + 1e-4, detail = 1.0 - smoothstep(0.10, 0.42, fw); col = worn(col, sw, fw);
+          { vec4 w = noise(sw * 1.3) - 0.5, e = noise(sw * 6.0 + 40.0) - 0.5; u += (w.r * 0.12 + e.r * 0.035) * detail; v += (w.g * 0.12 + e.g * 0.035) * detail; }   // nothing is quite level or plumb: sills, frames and cornices wander by a few centimetres
           ao = mix(0.72, 1.0, smoothstep(-0.2, 2.2, v));
           col = mix(col, col * vec3(0.82, 0.78, 0.72), 1.0 - smoothstep(0.6 - fw, 0.6 + fw, v));
           if (kind < 1.5) {
@@ -163,6 +164,6 @@ function facade() {
         vec3 c = lit(col, n, vWorld) * ao;
         if (refl > 0.0) { vec3 r = reflect(-view, n); float fr = 0.16 + 0.84 * pow(1.0 - max(dot(view, n), 0.0), 3.0); vec3 sky = mix(horizonColor(r), uSkyMid, smoothstep(0.0, 0.4, r.y)) * smoothstep(-0.25, 0.1, r.y);
           c = mix(c, sky * 0.62, refl * fr * 0.5); c += uSunTint * pow(max(dot(r, uSunDir), 0.0), 350.0) * refl * 2.5; }
-        gl_FragColor = vec4(fog(c, vWorld) + glow, 1.0);
+        gl_FragColor = vec4(fog(c, vWorld) + glow, rough(vWorld, 70.0));
       }` });
 }

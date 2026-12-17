@@ -27,7 +27,7 @@ export default function build({ THREE, building: b, heightAt, paint, mergeGeomet
   const letters = (f, str, at, h, d, c, w = .62, gap = .4, t = .15) => [...str].forEach((ch, i) => { for (const [p, q, r, s] of GLYPH[ch] || []) { // at(i) -> [a, y, tilt] of the letter's foot
     const [oa, oy, tilt] = at((i - (str.length - 1) / 2) * h * (w + gap)), co = Math.cos(tilt), si = Math.sin(tilt), T = (u, v) => f.P(oa + f.right * (u * co - v * si), oy + u * si + v * co, d);
     const ax = (p - .5) * h * w, ay = q * h, bx = (r - .5) * h * w, by = s * h, L = Math.hypot(bx - ax, by - ay), k = h * t / 2, ux = (bx - ax) / L * k, uy = (by - ay) / L * k;
-    poly([T(ax - ux - uy, ay - uy + ux), T(bx + ux - uy, by + uy + ux), T(bx + ux + uy, by + uy - ux), T(ax - ux + uy, ay - uy - ux)], c); } });
+    poly([T(ax - ux - uy, ay - uy + ux), T(bx + ux - uy, by + uy + ux), T(bx + ux + uy, by + uy - ux), T(ax - ux + uy, ay - uy - ux)], c, -1); } });
   const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const solid = (x0, z0, x1, z1, base, top, more) => solids.push({ rings: [rect(x0, z0, x1, z1)], base, top, ...more });
   // top edge of a segmental arch between a0 and a1

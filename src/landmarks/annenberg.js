@@ -109,7 +109,7 @@ export default function build({ THREE, building, heightAt, paint, mergeGeometrie
   { // the name, in strokes, reading east to west along the beam
     const text = 'WALTER AND LEONORE ANNENBERG CENTER FOR INFORMATION SCIENCE AND TECHNOLOGY', h = .36, y0 = SOFF + .09, ink = lin('#2e2a28'), u = h / 6, b = wall(X2, Z0 + .1, 0, -1); let s = .55; const wide = c => c === ' ' ? .2 : c === 'I' ? .16 : c === 'M' || c === 'W' ? .4 : .325, sum = [...text].reduce((a, c) => a + wide(c), 0), k = (X2 - XE - .95) / sum;
     for (const c of text) { const cw = wide(c) * k * .72, gx = cw / 4; for (const q of (FONT[c] || '').split(' ')) { if (!q) continue; const [x0, a, x1, e] = [...q].map(Number), ax = s + x0 * gx + (c === 'I' ? .04 : 0), ay = y0 + a * u, bx = s + x1 * gx + (c === 'I' ? .04 : 0), by = y0 + e * u, L = Math.hypot(bx - ax, by - ay) || 1, t = .043, ox = -(by - ay) / L * t, oy = (bx - ax) / L * t, ex = (bx - ax) / L * t * .7, ey = (by - ay) / L * t * .7;
-      quad(b.at(ax - ex - ox, ay - ey - oy, .05), b.at(bx + ex - ox, by + ey - oy, .05), b.at(bx + ex + ox, by + ey + oy, .05), b.at(ax - ex + ox, ay - ey + oy, .05), b.n, ink); } s += wide(c) * k; }
+      quad(b.at(ax - ex - ox, ay - ey - oy, .05), b.at(bx + ex - ox, by + ey - oy, .05), b.at(bx + ex + ox, by + ey + oy, .05), b.at(ax - ex + ox, ay - ey + oy, .05), b.n, ink, ink, -1); } s += wide(c) * k; }
   }
 
   // ---- the corner lounge: real mullions, no opaque glass, and a room behind them

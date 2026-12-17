@@ -15,7 +15,8 @@ A record is `{ id, name, rings: [[[x, z], ...], ...holes], base (pad height), to
 
 - Colour every part with `paint(geometry, '#hex', { glow })` and merge them all into ONE geometry drawn with
   `material`. `paint` also makes the geometry non-indexed and drops uv, so anything painted merges with anything else.
-  `glow: 0..1` makes a part shine warm at night: use it for window panes and lamps. Call `computeVertexNormals()`
+  `glow: 0..1` makes a part shine warm at night: use it for window panes and lamps. Lettering gets `glow: -1`
+  (or `-1 - glow` if it is lit), which keeps it crisp: every other outline is cut unevenly on purpose (src/post.js). Call `computeVertexNormals()`
   only if you changed vertices; BoxGeometry etc. already have good normals.
 - Water surfaces: a separate flat mesh with `water` as its material (set a y a few cm above what is under it). Its geometry must come
   from `body({ shapes, holes, rocks, drops, kind, foam })(geometry)`, which measures the distance to every bank and rock, so the shader
