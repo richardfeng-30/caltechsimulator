@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { U } from './look.js';
 import { createWorld } from './world.js';
+import { stir, overWater } from './water.js';
 import { createSky } from './sky.js';
 import { createShadows } from './shadow.js';
 import { createPost } from './post.js';
@@ -105,11 +106,11 @@ async function main() {
   // ---- the loop
   const stick = $('#stick'), eyeDir = new THREE.Vector3(), focus = new THREE.Vector3(); let t = 0, chirp = 2, hud = 0, saveT = 1, fade = 1, info = {};
   const frame = dt => {
-    t += dt; lights.begin(); const playing = mode === 'play', busy = ui.isOpen && !studio; let thrust = 0;
+    t += dt; lights.begin(); stir.begin(); const playing = mode === 'play', busy = ui.isOpen && !studio; let thrust = 0;
     if (studio) { player.update(dt); const p = player.pos, y = player.state.yaw - .35 + Math.sin(t * .25) * .22, wide = innerWidth > 720, d = studio.d, fov = Math.min(80, 2 * Math.atan(.344 * studio.full / d) * 57.3); tv.set(p.x - Math.sin(y) * d, p.y + 1.0, p.z - Math.cos(y) * d); camera.position.lerp(tv, studio.cut ? 1 : 1 - Math.exp(-dt * 7)); camera.fov = fov; studio.cut = false; camera.setViewOffset(innerWidth, innerHeight, wide ? 203 : 0, wide ? 0 : innerHeight * .26, innerWidth, innerHeight); camera.lookAt(p.x, p.y + .72, p.z); character.rig.visible = true; }
     else { if (!busy) thrust = player.update(dt); if (input.hit('use')) ui.use(); if (input.hit('journal')) ui.showJournal(() => input.lock()); if (input.hit('map')) showMap(); }
     const p = player.pos; if (playing && !busy && player.state.mode === 'fly') lights.add(p.x, p.y - .5, p.z, 8, [1.9, 1.05, .42], (.2 + .8 * U.uNight.value) * (.55 + thrust * .6 + Math.random() * .12));
-    focus.copy(p);
+    focus.copy(p); if (player.state.ground && overWater(p.x, p.z, p.y)) stir.add(p.x, p.z, .15 + player.state.speed * .2);
     if (!busy) { game.update(dt, t); turtles.update(dt, focus, () => game.eat()); squirrels.update(dt, p, player.state.speed > 4.4); students.update(dt, focus); for (const u of land.updates) u(dt, t); } parrots.update(dt, camera.position, 1 - U.uNight.value);
     sky.update(dt, camera.position); camera.updateMatrixWorld(); fx.update(dt, env, camera.position, heightAt); trees.update(camera); world.grass.update(p); lights.end();
     shadows.update(focus, camera, t < .5); fade += ((1 - game.inAlley * .16) - fade) * Math.min(1, dt * 2); post.out.uniforms.uFade.value = Math.min(1, fade + .0); info = post.render(scene, camera, sky.dome.material.uniforms.uSunPos.value);

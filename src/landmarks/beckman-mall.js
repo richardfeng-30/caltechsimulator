@@ -1,6 +1,6 @@
 // Beckman Mall, once the "Court of Man": a plain lawn between two rows of old olives, on axis with the auditorium.
 // Also the Gene Pool in front of the Beckman Institute: jets arch over a double helix laid in the tiles.
-export default function build({ THREE, data, heightAt, palette, paint, mergeGeometries, material, water, leafy }) {
+export default function build({ THREE, data, heightAt, palette, paint, mergeGeometries, material, water, body, spray, tiles, leafy }) {
   const parts = [], solids = [], lamps = [], trees = [], add = (g, c, o) => parts.push(paint(g, c, o)), PI = Math.PI;
   const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const rnd = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -37,14 +37,15 @@ export default function build({ THREE, data, heightAt, palette, paint, mergeGeom
   // ---- Gene Pool
   const gx0 = -126.7, gx1 = -88.6, gz0 = -158.1, gz1 = -151.2, gm = (gz0 + gz1) / 2; let gy = -1e9; for (let x = gx0; x <= gx1; x += 4) for (const z of [gz0, gz1]) gy = Math.max(gy, heightAt(x, z)); gy += .05;
   rim(gx0, gz0, gx1, gz1, gy, .55, .16, '#d5cab7'); rim(gx0 - .5, gz0 - .5, gx1 + .5, gz1 + .5, gy - .16, .42, .12, '#c3b7a2'); // a lower step, which only shows where the ground falls away to the east
-  const S = .46, wave = x => { const t = ((x + 112.1) / 12.1 % 1 + 1) % 1; return (Math.abs(t - .5) * 4 - 1) * 2.55; }; // zigzag of the mapped strand: north peak at x = -112
-  for (const s of [-1, 1]) for (let i = 0; i < Math.floor((gx1 - gx0 - .6) / S); i++) { const x = gx0 + .5 + i * S, c = Math.round(wave(x) * s / S); for (const k of [-1, 0, 1]) { if (k === 0 && i % 2) continue; const z = gm + (c + k) * S; if (z < gz0 + .3 || z > gz1 - .3) continue; add(new THREE.PlaneGeometry(S * .94, S * .94).rotateX(-PI / 2).translate(x, gy + (s > 0 ? .012 : .02), z), s > 0 ? (k ? '#7b7d4e' : '#8f8f64') : (k ? '#704539' : '#85594b')); } }
+  const S = .46, strand = new Map(), jets = [], wave = x => { const t = ((x + 112.1) / 12.1 % 1 + 1) % 1; return (Math.abs(t - .5) * 4 - 1) * 2.55; }; // zigzag of the mapped strand: north peak at x = -112
+  for (const s of [-1, 1]) for (let i = 0; i < Math.floor((gx1 - gx0 - .6) / S); i++) { const x = gx0 + .5 + i * S, c = Math.round(wave(x) * s / S); for (const k of [-1, 0, 1]) { if (k === 0 && i % 2) continue; const z = gm + (c + k) * S; if (z < gz0 + .3 || z > gz1 - .3 || s > 0 && strand.has(i + ',' + (c + k))) continue; strand.set(i + ',' + (c + k), s > 0 ? (k ? '#7b7d4e' : '#8f8f64') : (k ? '#704539' : '#85594b')); } }
+  tiles(gx0 + .5 - S / 2, gm - 7.5 * S, S, Math.floor((gx1 - gx0 - .6) / S), 15, (i, j) => strand.get(i + ',' + (j - 7))); // the strands lie on the floor, so the water bends them
   for (let i = 0; i < 12; i++) { // jets from both long sides, each landing on the far strand
-    const s = i % 2 ? 1 : -1, x = gx0 + 3.2 + i * 2.85, za = gm + s * 3.3, zb = gm - s * (1.2 + rnd(i) * 1.6), H = 2 + rnd(i, 2) * .7, at = t => new THREE.Vector3(x + t * .5, gy + .08 + 4 * H * t * (1 - t) , za + (zb - za) * t), c = new THREE.CatmullRomCurve3([0, .13, .26, .39, .52, .65, .78].map(at));
-    add(new THREE.TubeGeometry(c, 15, .022, 4), '#dbe8ea'); for (const t of [.795, .82, .845, .87, .895, .92, .95, .98]) add(new THREE.OctahedronGeometry(.032 + rnd(i, t) * .026).translate(...at(t).toArray()), '#eef5f6'); add(new THREE.CircleGeometry(.34, 8).rotateX(-PI / 2).translate(x + .5, gy + .03, zb), '#b9d0d2'); add(new THREE.CylinderGeometry(.05, .07, .18, 6).translate(x, gy + .06, za), '#6b5f4c');
+    const s = i % 2 ? 1 : -1, x = gx0 + 3.2 + i * 2.85, za = gm + s * 3.3, zb = gm - s * (1.2 + rnd(i) * 1.6), H = 2 + rnd(i, 2) * .7, up = Math.sqrt(2 * 9.81 * H), T = 2 * up / 9.81;
+    jets.push({ p: [x, gy + .12, za], v: [.5 / T, up, (zb - za) / T], y: gy, w: .026, brk: .42, n: 16, j: .16, size: .02, splash: 9, mist: 2 }); add(new THREE.CylinderGeometry(.05, .07, .18, 6).translate(x, gy + .06, za), '#6b5f4c');
   }
   for (let x = -123.5; x < -97; x += 6.4) for (const [a, b, c, d, p] of [[-164.2, -163, -166, -164.5, -162.6], [-146.3, -145.1, -144.8, -143.3, -146.7]]) { hedge(x, a, x + 5.5, b, .62); hedge(x - .2, c, x + 5.7, d, 1.15, '#4f6b33'); post(x - .45, p); }
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-PI / 2).translate((gx0 + gx1) / 2, gy, gm), water);
+  const pool = new THREE.Mesh(body({ shapes: [rect(gx0, gz0, gx1, gz1)], drops: jets.map(j => [j.p[0] + .5, j.p[2] + j.v[2] * 2 * j.v[1] / 9.81, .75]), kind: 2, cell: .25, y: gy })(new THREE.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-PI / 2).translate((gx0 + gx1) / 2, gy, gm)), water);
 
   // ---- trees: pines by the pool, palms at its east end, broad crowns around the auditorium and the south lawn (from the aerial photo)
   const T = (kind, s, l) => l.forEach(([x, z], i) => trees.push({ x, z, kind, s: s * (.9 + rnd(x, z) * .22) }));
@@ -53,7 +54,7 @@ export default function build({ THREE, data, heightAt, palette, paint, mergeGeom
   T('broad', 1.25, [[-118, -177], [-98, -172], [-80.5, -166.5], [-83, -180], [-70, -199], [-39.5, -198], [-17, -183], [-14, -141.5], [-91, -136], [-84, -123.5], [-27, -117.8], [-13, -121], [-107, -134]]);
   T('oak', 1.1, [[-108, -176], [-85, -172.5], [-62.5, -195], [-28, -191.5], [-9, -170], [-6.5, -147], [-20, -120.5], [-92, -127.5], [-118, -134.5]]); T('oak', .85, [[-62.8, -15], [-39.8, -15.5]]); T('oak', 1.55, [[-28, -7]]); T('broad', .85, [[-39.9, -4.5], [-61.8, -5]]);
 
-  const obj = new THREE.Group(); obj.add(new THREE.Mesh(mergeGeometries(parts), material), pool);
+  const obj = new THREE.Group(); obj.add(new THREE.Mesh(mergeGeometries(parts), material), pool, spray(jets));
   obj.userData = {
     trees, solids, lamps,
     keep: [rect(-66.8, -131, -30.2, -19.5), rect(-60, -20, -40, 5), rect(-128, -163, -72, -146), rect(-60, -204, -40, -186), rect(-26, -158, -8, -149)],

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { inside, closest } from './geom.js';
 import { roofAt } from './buildings.js';
 import { createBike, createScooter } from './character.js';
+import { createFlame } from './flame.js';
+import { overWater, stir } from './water.js';
 
 const R = .3, STEP = .55, TALL = 1.5, G = 19;
 //            speed, fast, acceleration, turn rate, metres per cycle (slow, fast), camera distance
@@ -35,11 +37,20 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
   const solid = (x, y, z) => { if (y < heightAt(x, z) + .22) return true; for (const b of buildings.grid.at(x, z)) if ((b.solid ? y < b.top + .12 && y > b.base : y < b.top + .9 && y < roofAt(b, x, z) + .25) && (!b.solid || b.top - b.base > 1.2) && inside(b.rings, x, z)) return true; return false; };
   function setMode(m) {
     if (m === st.mode) return; if (st.carry && (m === 'bike' || m === 'scooter')) return on.say?.('Both hands are on the pumpkin'); const was = st.mode; st.mode = m; if (m !== 'fly') st.last = m; bike.group.visible = m === 'bike'; scooter.group.visible = m === 'scooter'; st.phase = 0;
-    if (m === 'fly') { st.ground = false; st.airT = 0; on.ignite?.(); if (vel.y < 2) vel.y = Math.max(vel.y, 0) + 3.2; } else if (was === 'fly') on.cut?.(); if (m === 'bike') on.bell?.(); on.mode?.(m);
+    if (m === 'fly') { burst = 1; st.ground = false; st.airT = 0; on.ignite?.(); if (vel.y < 2) vel.y = Math.max(vel.y, 0) + 3.2; } else if (was === 'fly') on.cut?.(); if (m === 'bike') on.bell?.(); on.mode?.(m);
   }
-  function jet(dt, thrust) { // flame and smoke from both nozzles
-    for (const s of [-1, 1]) { tmp.set(s * .1, .05, .245).applyMatrix4(character.torso.matrixWorld); const d = { x: -vel.x * .12, y: -3.4 - thrust * 2.5, z: -vel.z * .12 };
-      fx.emit({ p: tmp, v: d, spread: .35, color: ['#ffd27a', '#ff9a3c', '#ff6c0c'], hdr: 3.2, size: .15 + thrust * .06, grow: -.4, life: .13 + thrust * .07, kind: 'glow' }, 2); if (Math.random() < .4) fx.emit({ p: tmp, v: { x: d.x, y: -2.2, z: d.z }, spread: .5, color: '#d9d2c8', size: .16, grow: 4, life: .9, a: .22, drag: 1.6 }, 1); }
+  const flame = createFlame([-1, 1].map(s => [s * .1, .075, .245])), drag = new THREE.Vector3(), axis = new THREE.Vector3(), turned = new THREE.Quaternion(), was = [new THREE.Vector3(), new THREE.Vector3()]; character.torso.add(flame.mesh);
+  let burst = 0, gap = 0, wash = 0;
+  function jet(dt, thrust, on) { // the flame follows the pack; a thin veil of vapour hangs in the air behind it
+    character.torso.getWorldQuaternion(turned); drag.copy(vel).multiplyScalar(-.022).applyQuaternion(turned.invert()); drag.z = Math.max(.15, drag.z + .13); drag.x *= .6; flame.update(dt, on, thrust, drag); if (!on) return;
+    axis.set(0, -1, .16).transformDirection(character.torso.matrixWorld); const sp = vel.length(), step = .15 + sp * .007, life = Math.min(1.1, 4 / (sp + 2.6)); gap += (sp + 3.4) * dt; // at speed they are gone before they reach the camera
+    const n = Math.min(8, Math.floor(gap / step)); if (n) gap %= step;
+    for (const s of [0, 1]) { tmp.set((s * 2 - 1) * .1, .075, .245).applyMatrix4(character.torso.matrixWorld).addScaledVector(axis, flame.long * .8); const b = was[s]; if (b.distanceToSquared(tmp) > 9) b.copy(tmp); const v = { x: axis.x * 2.4 + vel.x * .12, y: axis.y * 2.4 - .5, z: axis.z * 2.4 + vel.z * .12 };
+      for (let k = 1; k <= n; k++) fx.emit({ p: want.copy(b).lerp(tmp, k / n), v, spread: .3, color: '#e9e5de', size: .2 + thrust * .05, grow: 1.5 + life * 1.5, life, a: .13 + Math.min(.08, sp * .01), drag: 2.2, kind: 'vapour' }, 1);
+      if (Math.random() < dt * 26 * thrust) fx.emit({ p: tmp, v: { x: axis.x * 5 + vel.x * .4, y: axis.y * 5, z: axis.z * 5 + vel.z * .4 }, spread: 1.5, color: ['#ffd27a', '#ff9a3c'], hdr: 4, size: .045, life: .35, kind: 'glow', g: 4 }, 1); b.copy(tmp); }
+    const y = st.floorY, h = pos.y - y; if (burst) { fx.emit({ p: { x: pos.x, y: pos.y + .1, z: pos.z }, v: { x: 0, y: -.4, z: 0 }, spread: 2.4, flat: .2, color: '#e9e5de', size: .5, grow: 2.2, life: .9, a: .3, drag: 2.6, kind: 'vapour' }, 20); burst = 0; }
+    if (h < 3 && (wash += dt * (3.4 - h)) > .1) { wash = 0; const a = Math.random() * 6.283, c = Math.cos(a), d = Math.sin(a), k = 1 - h / 3, wet = overWater(pos.x, pos.z, y); // the blast spreads over the ground, or whips up the water
+      if (wet) { stir.add(pos.x, pos.z, k * 1.4); fx.emit({ p: { x: pos.x + c * .5, y: y + .1, z: pos.z + d * .5 }, v: { x: c * 2.4, y: 1.6 * k + .5, z: d * 2.4 }, spread: .7, color: '#ffffff', size: .045, life: .6, g: 8, kind: 'drop' }, 5); } else fx.emit({ p: { x: pos.x + c * .4, y: y + .12, z: pos.z + d * .4 }, v: { x: c * 3.4, y: .25, z: d * 3.4 }, spread: .4, flat: .3, color: '#e0d3ba', size: .4, grow: 2.4, life: .8, a: .26 * k + .06, drag: 3, kind: 'vapour' }, 2); }
   }
   function update(dt) {
     if (!(dt > 0)) return 0; // no time, no change: speeds divide by dt, and one 0 / 0 would stick in the pose and the camera for good
@@ -52,7 +63,7 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
     if (fly) {
       want.copy(fwd).multiplyScalar(iy * Math.cos(st.camPitch)).addScaledVector(right, ix); want.y = iy * Math.sin(st.camPitch) + (free && input.up ? .85 : 0) - (free && input.down ? .85 : 0); thrust = Math.min(1, want.length()) * (input.run ? 1 : .55);
       want.multiplyScalar(top); vel.lerp(want, 1 - Math.exp(-dt * (mag > .05 || input.up || input.down ? 2.1 : 1.5))); if (pos.y > 260) vel.y = Math.min(vel.y, 0);
-      if (mag > .1) turn(Math.atan2(-vel.x, -vel.z), dt * M.t); jet(dt, thrust);
+      if (mag > .1) turn(Math.atan2(-vel.x, -vel.z), dt * M.t);
     } else if (wheels) { // steer: a vehicle only goes where it points
       const s0 = -vel.x * Math.sin(st.yaw) - vel.z * Math.cos(st.yaw); let s = s0; const target = mag * top, aim = mag > .08 ? Math.atan2(-(fwd.x * iy + right.x * ix), -(fwd.z * iy + right.z * ix)) : st.yaw; let d = wrap(aim - st.yaw); const k = Math.max(0, Math.cos(d));
       // a bike or scooter rolls on by itself, easing down from a sprint to cruising speed, until S brakes or something is in the way. S turns round only once stopped and pressed again
@@ -77,7 +88,7 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
     const v = st.mode === 'bike' ? bike : st.mode === 'scooter' ? scooter : null; rig.position.copy(pos); rig.rotation.set(0, st.yaw, 0);
     if (v) { const a = heightOn(-.5), b = heightOn(.5), tilt = st.ground ? Math.atan2(a - b, 1) : THREE.MathUtils.clamp(vel.y * .04, -.3, .3); v.group.position.copy(pos); v.group.rotation.set(tilt, st.yaw, st.lean * .3, 'YXZ'); rig.rotation.set(tilt, st.yaw, st.lean * .3, 'YXZ'); for (const w of v.wheels) w.rotation.x -= moved / v.R; v.steer.rotation.y = st.steer; if (v.crank) v.crank.rotation.x = -st.phase * Math.PI * 2; }
     const pk = character.packM; pk.scale.setScalar(THREE.MathUtils.clamp((pk.visible ? pk.scale.x : 0) + (st.mode === 'fly' ? dt : -dt) * 7, 0, 1)); pk.visible = pk.scale.x > 0; // the rocket pack pops on for a flight and off after it
-    character.pose({ mode: st.mode, phase: st.phase, speed: fly ? Math.min(1, st.speed / 16) : Math.min(1, st.speed / (M.v * .7)), run, air: !st.ground, vy: vel.y, lean: st.lean, steer: st.steer, coast: roll || st.brake, carry: st.carry, throw_: st.throw_, wave: st.wave, look: THREE.MathUtils.clamp(wrap(st.camYaw - st.yaw), -.6, .6) * (mag < .1 && !fly && Math.abs(wrap(st.camYaw - st.yaw)) < 1.6 ? .7 : 0) }, dt);
+    character.pose({ mode: st.mode, phase: st.phase, speed: fly ? Math.min(1, st.speed / 16) : Math.min(1, st.speed / (M.v * .7)), run, air: !st.ground, vy: vel.y, lean: st.lean, steer: st.steer, coast: roll || st.brake, carry: st.carry, throw_: st.throw_, wave: st.wave, look: THREE.MathUtils.clamp(wrap(st.camYaw - st.yaw), -.6, .6) * (mag < .1 && !fly && Math.abs(wrap(st.camYaw - st.yaw)) < 1.6 ? .7 : 0) }, dt); rig.updateMatrixWorld(true); jet(dt, thrust, st.mode === 'fly');
     if (free) follow(dt, M, run, moved, fly, wheels, mag); return thrust;
   }
   const heightOn = d => st.floorY === undefined ? 0 : floorAt(pos.x - Math.sin(st.yaw) * -d, pos.z - Math.cos(st.yaw) * -d, pos.y);

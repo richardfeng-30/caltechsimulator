@@ -1,7 +1,7 @@
 // Beckman Auditorium (Edward Durell Stone, 1964). 32 diamond columns flow into a flat soffit; the brim is pierced by 64
 // half-moon openings; a white cone with a stippled circle pattern sits on top, under a bronze "atom" finial.
 // Polar helper P(r, a, y): a = 0 is the south door on the mall axis, +90 degrees is east.
-export default function build({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
+export default function build({ THREE, building, heightAt, palette, paint, mergeGeometries, material, water, body, spray }) {
   const CX = -49.7, CZ = -153.85, N = 32, D = Math.PI * 2 / N, WALL = 17.2, COL = 20.3, CONE = 21.25, RIM = 23.4, TERRACE = 24, BANK = 34;
   const SOF = 8.95, LIP = 9.27, CURB = 9.45, APEX = 16.3, sin = Math.sin, cos = Math.cos, PI = Math.PI;
   const white = '#e6e0d3', wallC = '#dfd8c9', line = '#a0947f', bronze = '#4c3d2e', dark = '#23282b', glass = '#39526a', walk = palette.path, lawn = palette.grass, mulch = '#97856a';
@@ -102,11 +102,14 @@ export default function build({ THREE, building, heightAt, palette, paint, merge
   for (const x of [-SW + .12, -1.2, 1.2, SW - .12]) { const X = CX + x, a = [X, Y + .95, z0 - .25], b = [X, foot + .95, z0 + 2.45]; pipe(a, b); pipe([X, Y, z0 - .25], a); pipe([X, foot - .1, z0 + 2.45], b); pipe([X, Y + .5, z0 - .25], [X, foot + .5, z0 + 2.45], .02); }
 
   // ---- four round white basins at the diagonals, thin as plates, each with a bronze nozzle; low white walls cup them
+  const wet = [], jets = [];
   for (const [sx, sz] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
     const x = CX + sx * 20.4, z = CZ + sz * 20.2, y = bank(x, z), prof = [[1.5, -.3], [1.7, .2], [3.3, .42], [3.62, .5], [3.62, .62], [3.4, .62], [.25, .5]], n = 18;
     add(patch(prof.slice(0, 3).map(([r, h]) => Array.from({ length: n + 1 }, (_, i) => [x + r * sin(i / n * 2 * PI), y + h, z + r * cos(i / n * 2 * PI)]))), '#cfc7b8');
     for (let k = 2; k + 1 < prof.length; k++) add(patch(prof.slice(k, k + 2).map(([r, h]) => Array.from({ length: n + 1 }, (_, i) => [x + r * sin(i / n * 2 * PI), y + h, z + r * cos(i / n * 2 * PI)]))), k < 5 ? '#e8e2d6' : '#d9d5cb');
-    add(new THREE.CylinderGeometry(.12, .25, .28, 8).translate(x, y + .62, z), bronze);
+    add(new THREE.CylinderGeometry(.12, .25, .28, 8).translate(x, y + .62, z), bronze); const round = (n, r, f) => Array.from({ length: n }, (_, i) => f(cos(i / n * 2 * PI), sin(i / n * 2 * PI), r));
+    wet.push(body({ shapes: [round(28, 2.62, (c, s, r) => [x + c * r, z + s * r])], rocks: [[x, z, .2]], drops: round(8, .78, (c, s, r) => [x + c * r, z + s * r, .5]), cell: .14, foam: .7, y: y + .59 })(new THREE.CircleGeometry(2.68, 28).rotateX(-PI / 2).translate(x, y + .59, z)));
+    for (const j of [...round(8, 1.02, (c, s, r) => ({ v: [c * r, 3.6, s * r], w: .018, n: 7, j: .1, splash: 5 })), ...round(3, .12, (c, s, r) => ({ v: [c * r, 4.7, s * r], w: .03, brk: .35, n: 12, j: .22, size: .02, splash: 4, mist: 1 }))]) jets.push({ p: [x, y + .77, z], y: y + .59, ...j });
     solids.push({ rings: [Array.from({ length: 20 }, (_, i) => [x + 3.6 * sin(i / 20 * 2 * PI), z + 3.6 * cos(i / 20 * 2 * PI)])], base: y - 1, top: y + .62 });
     const W = sx * sz < 0 && sz > 0 ? [[-32, 2.3], [-29.6, 11], [-28.2, 15.6], [-26.4, 22.6], [-18.9, 23.9]] : [[-26.4, 15.6], [-26.2, 23], [-18.9, 23.9]]; // the long south-west wall is the mapped one, the rest mirror its corner
     for (let i = 0; i + 1 < W.length; i++) { const f = p => [CX - p[0] * sx, CZ + p[1] * sz], a = f(W[i]), b = f(W[i + 1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), top = Math.max(bank(...a), bank(...b)) + .42, u = [-(b[1] - a[1]) / L * .19, (b[0] - a[0]) / L * .19];
@@ -118,7 +121,7 @@ export default function build({ THREE, building, heightAt, palette, paint, merge
   Object.assign(building, { rings: [ringAt(WALL, 48)], box: [CX - WALL, CZ - WALL, CX + WALL, CZ + WALL], base: Y, top: roof(CX + WALL - .01, CZ), h: SOF, pitch: 0, roofAt: roof });
   for (const [a, b] of [[CONE, RIM], [19.9, CONE], [18.55, 19.9], [WALL, 18.55]]) solids.push({ rings: [ringAt(b), ringAt(a)], base: Y + SOF - .05, top: roof(CX + b - .001, CZ) + .15, roofAt: roof }); // top sits near the outer lip so nobody is pushed off the slope
 
-  const obj = new THREE.Group(); obj.add(new THREE.Mesh(mergeGeometries(parts), material));
+  const obj = new THREE.Group(); obj.add(new THREE.Mesh(mergeGeometries(parts), material), new THREE.Mesh(mergeGeometries(wet), water), spray(jets));
   const ribbon = (pts, w) => { const l = [], r = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = (p[2] ?? w) / 2, n = [-(b[1] - a[1]) / L * k, (b[0] - a[0]) / L * k]; l.push([p[0] + n[0], p[1] + n[1]]); r.unshift([p[0] - n[0], p[1] - n[1]]); }); return [...l, ...r]; };
   const arc = (r, a0, a1, n = 14) => Array.from({ length: n + 1 }, (_, i) => [CX + r * sin(a0 + (a1 - a0) * i / n), CZ + r * cos(a0 + (a1 - a0) * i / n)]);
   const north = [...arc(BANK + 3, PI * .565, PI * 1.435, 30), ...arc(30, PI * 1.435, PI * .565, 30)];

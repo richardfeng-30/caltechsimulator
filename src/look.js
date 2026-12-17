@@ -197,29 +197,5 @@ export function paint(geo, hex, { glow = 0, shade = 1 } = {}) {
 }
 
 // Still or gently moving water: sky reflection by view angle, sun glitter, rain rings.
-let water;
-export function waterMaterial() {
-  return water ||= new THREE.ShaderMaterial({
-    uniforms: { ...U, uDeep: { value: new THREE.Color(palette.water) } },
-    vertexShader: `varying vec3 vWorld; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */`${CHUNKS}
-      varying vec3 vWorld; uniform vec3 uDeep, uSunColor;
-      void main() {
-        vec2 p = vWorld.xz * 2.2;
-        vec3 a = noise(p + uTime * 0.35).rgb, b = noise(p * 1.9 - uTime * 0.28).gbr;
-        vec3 n = normalize(vec3((a.x + b.x - 1.0) * 0.16, 1.0, (a.y + b.y - 1.0) * 0.16));
-        if (uWet > 0.2) { vec2 c = vWorld.xz * 3.0, i = floor(c); vec4 h = noise(i * 7.0 + 0.5); float t = fract(uTime * 0.9 + h.b);
-          float r = length(fract(c) - 0.3 - h.rg * 0.4) - t * 0.45; n.xz += uWet * 0.5 * smoothstep(0.05, 0.0, abs(r)) * (1.0 - t); }
-        vec3 v = normalize(cameraPosition - vWorld), r = reflect(-v, n); r.y = abs(r.y);
-        float fr = 0.06 + 0.94 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
-        vec3 sky = mix(horizonColor(r), uSkyTop, smoothstep(0.0, 0.7, r.y));
-        float sh = shadowAt(vWorld, vec3(0, 1, 0));
-        vec3 c = mix(lit(uDeep, vec3(0, 1, 0), sh, vWorld, 0.1), sky, min(fr + 0.12, 0.9));
-        c += uSunTint * pow(max(dot(r, uSunDir), 0.0), 260.0) * 3.0 * sh;
-        gl_FragColor = vec4(fog(c, vWorld), 1.0);
-      }`,
-  });
-}
-
 // Tag a mesh (or a whole tree of them) as a shadow caster.
 export function casts(obj, depth = depthMaterial) { obj.traverse(o => { if (o.isMesh) { o.layers.enable(1); o.userData.depth = depth; } }); return obj; }

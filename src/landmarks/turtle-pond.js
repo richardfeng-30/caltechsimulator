@@ -6,7 +6,7 @@
 const BANK = '#aba18e', WET = '#7d7463', ROCK = ['#a19c93', '#b3ada2', '#8d8982', '#b3a493', '#75736f', '#bfbab0'], LEAF = ['#6f8f3f', '#5f8038', '#7f9c49', '#577436'], WOOD = '#6f5138';
 
 export default function build(ctx) {
-  const { THREE, data, heightAt, paint, mergeGeometries, material, water, closest, inside, area } = ctx;
+  const { THREE, data, heightAt, paint, mergeGeometries, material, water, body, spray, closest, inside, area } = ctx;
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
   const soup = new Map(), parts = [], wet = [], solids = [], lamps = [];
   const face = (hex, pts, glow = 0) => { const k = hex + glow; let s = soup.get(k); if (!s) soup.set(k, s = { hex, glow, p: [] }); for (let i = 1; i + 1 < pts.length; i++) s.p.push(...pts[0], ...pts[i], ...pts[i + 1]); };
@@ -31,7 +31,7 @@ export default function build(ctx) {
   const runB = spline([[-17.2, 104.4, UP], [-16.2, 103.9, .12], [-14.6, 103, .12], [-13.3, 101.9, -.02], [-12.3, 100.2, -.14], [-11, 99.2, -.25], [-9.4, 98.4, LOW], [-8, 97.6, LOW]], .34);
   const ringOf = p => p.map(q => [q[0], q[1]]), ponds = [{ ring: ringOf(upper), y: UP }, { ring: ringOf(lower), y: LOW }], inWater = (x, z) => ponds.some(p => inside([p.ring], x, z));
   const stream = (x, z) => { let best = 1e9, y = 0; for (const r of [runA, runB]) for (const p of r) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < best) { best = d; y = p[2]; } } return [Math.sqrt(best), y]; };
-  const sheet = (ring, y) => { const s = new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], -p[1]))); wet.push(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0).toNonIndexed()); };
+  const sheet = (ring, y) => { const s = new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], -p[1]))); wet.push([new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0)]); };
   for (const p of ponds) sheet(p.ring, p.y);
 
   function rock(x, y, z, r, h, hex, { flat = 9, detail = r > .35 ? 1 : 0, calm = detail ? .85 : .55, hit } = {}) { // y: where it sits; h: height above y. flat: cut the top at this share of h
@@ -60,16 +60,19 @@ export default function build(ctx) {
       const R = rnd(); if (a[6] || b[6]) continue; // boulders set into the shoulder, as found
       if (i % 3 === 0) { const q = a[2], r = .22 + R * R * .42; rock(q[0], y + .02, q[2], r, r * (.6 + rnd() * .25) + .06, pick(ROCK)); } else if (R < .3) { const q = a[3]; rock(q[0], q[1] - .02, q[2], .14 + rnd() * .14, .16, pick(ROCK), { detail: 0 }); } }
   }
-  const falls = [];
-  for (const run of [runA, runB]) {
+  const falls = [], beds = []; // beds: the outlines of the streams
+  for (const run of [runA, runB]) { let down = 0; // metres downstream
     const n = run.length, rows = run.map((p, i) => { const a = run[Math.max(0, i - 1)], b = run[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, w = .42 + .1 * Math.sin(i * 1.3); return { p, nx, nz, w, at: (o, y) => [p[0] + nx * o, y, p[1] + nz * o] }; });
+    beds.push([...rows.map(r => r.at(-r.w, 0)), ...rows.map(r => r.at(r.w, 0)).reverse()].map(p => [p[0], p[2]]));
+    const strip = (q, c, speed) => { const g = new THREE.BufferGeometry(), o = [0, 2, 1, 0, 3, 2]; g.setAttribute('position', new THREE.Float32BufferAttribute(o.flatMap(k => q[k]), 3)); wet.push([g, i => [...c[o[i]], speed]]); };
     for (let i = 0; i + 1 < n; i++) { const a = rows[i], b = rows[i + 1], y = a.p[2], y1 = b.p[2];
-      const quad = [a.at(-a.w, y), a.at(a.w, y), b.at(b.w, y), b.at(-b.w, y)], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([quad[0], quad[2], quad[1], quad[0], quad[3], quad[2]].flat(), 3)); wet.push(g);
-      if (y1 < y - .01) { // a fall: a pale sheet over a lip stone, with rocks to both sides
+      const L = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]); strip([a.at(-a.w, y), a.at(a.w, y), b.at(b.w, y), b.at(-b.w, y)], [[down, -a.w], [down, a.w], [down + L, b.w], [down + L, -b.w]], .55); down += L;
+      if (y1 < y - .01) { // a fall: the water curls over a lip, with rocks to both sides
         const dx = (b.p[0] - a.p[0]), dz = b.p[1] - a.p[1], l = Math.hypot(dx, dz), f = (o, yy, s) => { const q = b.at(o, yy); return [q[0] + dx / l * s, yy, q[2] + dz / l * s]; }; falls.push({ a: f(0, y, 0), dx: dx / l, dz: dz / l, nx: b.nx, nz: b.nz, w: b.w, y0: y, y1 });
-        for (let k = 0; k < 5; k++) { const u = -b.w + 2 * b.w * k / 5, v = u + 2 * b.w / 5; face(pick(['#d9e6e6', '#c3d6d8', '#e6eeec']), [f(u, y + .012, -.04), f(v, y + .012, -.04), f(v, y - (y - y1) * .35, .07), f(u, y - (y - y1) * .35, .07)]); face(pick(['#cfe0e1', '#b7cdd0', '#e0ebea']), [f(u, y - (y - y1) * .35, .07), f(v, y - (y - y1) * .35, .07), f(v, y1 - .02, .16), f(u, y1 - .02, .16)]); }
+        const D = y - y1, lip = k => [y + .012 - (D + .02) * k * k, -.04 + .2 * k]; for (let k = 0; k < 4; k++) { const [h0, s0] = lip(k / 4), [h1, s1] = lip((k + 1) / 4), d0 = down + D * k / 4, d1 = down + D * (k + 1) / 4; strip([f(-b.w, h0, s0), f(b.w, h0, s0), f(b.w, h1, s1), f(-b.w, h1, s1)], [[d0, -b.w], [d0, b.w], [d1, b.w], [d1, -b.w]], 1.9); } down += D;
+        for (let k = 0; k < 10; k++) rnd(); // keeps the stones below where they have always lain
         for (const s of [-1, 1]) { const q = f(s * (b.w + .12), y, .05); rock(q[0], y1 - .05, q[2], .2 + rnd() * .12, y - y1 + .2, pick(ROCK), { hit: false }); } const q = f((rnd() - .5) * .5, y1, .42); if (!inWater(q[0], q[2])) rock(q[0], y1 - .03, q[2], .13, .14, pick(ROCK), { detail: 0, hit: false });
-        for (let k = 0; k < 4; k++) { const c = f((rnd() - .5) * 1.4 * b.w, y1 + .012, .25 + rnd() * .25); add(new THREE.CircleGeometry(.05 + rnd() * .07, 6).rotateX(-Math.PI / 2).translate(...c), '#e6efee'); } }
+        for (let k = 0; k < 12; k++) rnd(); }
       for (const s of [-1, 1]) { const prof = r => { const h = heightAt(...[r.at(s * 1.1, 0)].map(q => [q[0], q[2]])[0]), yy = r.p[2], top = Math.max(yy + .1, h + .05), e = Math.max(.35, (top - h) * 1.2); return [r.at(s * (r.w - .06), yy - .1), r.at(s * (r.w + .06), yy + .05), r.at(s * (r.w + .2), top), r.at(s * (r.w + .42), top - .02), r.at(s * (r.w + .42 + e), h - .1)]; };
         const A = prof(a), B = prof(b), mid = A[2]; if (inWater(mid[0], mid[2]) || inWater(B[2][0], B[2][2])) continue; for (let j = 0; j < 4; j++) face(j ? BANK : WET, [A[j], B[j], B[j + 1], A[j + 1]]);
         if (rnd() < .42) { const q = rnd() < .6 ? A[2] : A[4], r = .16 + rnd() * .2; if (toPath(q[0], q[2]) > 1.15) rock(q[0], q[1] - .04, q[2], r, r * .8, pick(ROCK), { detail: r > .26 ? 1 : 0, hit: false }); } } }
@@ -119,17 +122,11 @@ export default function build(ctx) {
   for (const [x, z] of [[-24.9, 110.9], [-12.7, 98.4], [-11.9, 90.6], [-23.6, 114.0], [-27.2, 94.9], [-6.6, 104.4]]) { const y = heightAt(x, z); add(new THREE.CylinderGeometry(.07, .08, .62, 8).translate(x, y + .3, z), '#3a3733'); add(new THREE.CylinderGeometry(.075, .075, .14, 8).translate(x, y + .68, z), '#ffdca0', { glow: 1 }); add(new THREE.ConeGeometry(.13, .09, 8).translate(x, y + .79, z), '#3a3733'); lamps.push({ x, y: y + .7, z }); }
 
   for (const { hex, glow, p } of soup.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); parts.push(paint(g, hex, { glow })); }
-  for (const g of wet) for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
-  const out = new THREE.Group(); out.add(new THREE.Mesh(mergeGeometries(parts), material), new THREE.Mesh(mergeGeometries(wet), water), splash());
+  const surface = body({ shapes: [ringOf(upper), ringOf(lower), ...beds], rocks: turtleRocks.map(r => [r.x, r.z, r.r * 1.06]), drops: falls.map(f => [f.a[0] + f.dx * .22, f.a[2] + f.dz * .22, .3 + (f.y0 - f.y1) * .4]), kind: 0, foam: .8 });
+  const out = new THREE.Group(); out.add(new THREE.Mesh(mergeGeometries(parts), material), new THREE.Mesh(mergeGeometries(wet.map(([g, run]) => surface(g, run))), water), splash());
 
-  function splash() { // drops tumbling over the falls, and flecks of foam riding the stream
-    const o = new THREE.OctahedronGeometry(.022).toNonIndexed().attributes.position.array, k = o.length, per = 5, N = falls.length * per + 16, pos = new Float32Array(N * k), g = new THREE.BufferGeometry(), J = Array.from({ length: N }, () => [rnd(), rnd(), rnd()]);
-    const set = (i, x, y, z, a, b) => { for (let j = 0; j < k; j += 3) { pos[i * k + j] = x + o[j] * a; pos[i * k + j + 1] = y + o[j + 1] * b; pos[i * k + j + 2] = z + o[j + 2] * a; } };
-    const move = t => { let i = 0;
-      for (const f of falls) for (let q = 0; q < per; q++, i++) { const [a, b, c] = J[i], T = .5 + c * .25, u = (t / T + a) % 1, s = .02 + u * (.2 + b * .22), side = (b * 2 - 1) * f.w * .9, hop = c * .35; set(i, f.a[0] + f.dx * s + f.nx * side, Math.max(f.y1 + .01, f.y0 + .03 + hop * u - (f.y0 - f.y1 + hop + .03) * u * u), f.a[2] + f.dz * s + f.nz * side, .7 + c * .8, .8 + c); }
-      for (let q = 0; q < 16; q++, i++) { const [a, b, c] = J[i], run = q % 2 ? runA : runB, s = ((t * (.022 + c * .01) + a) % 1) * (run.length - 1.01), j = Math.floor(s), f = s - j, A = run[j], B = run[j + 1]; set(i, A[0] + (B[0] - A[0]) * f + (b - .5) * .5, A[2] + .012, A[1] + (B[1] - A[1]) * f + (c - .5) * .4, 1.5 + c, .3); } };
-    move(0); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.computeVertexNormals(); const m = new THREE.Mesh(paint(g, '#eef5f3'), material);
-    m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(-20, .4, 100), 14); m.onBeforeRender = () => { move(performance.now() / 1000); m.geometry.attributes.position.needsUpdate = true; }; return m;
+  function splash() { // drops tumbling over the falls
+    return spray(falls.flatMap(f => { const D = f.y0 - f.y1; return [-.6, 0, .6].map(o => ({ p: [f.a[0] + f.nx * f.w * o, f.y0 + .02, f.a[2] + f.nz * f.w * o], v: [f.dx * .55, .35, f.dz * .55], y: f.y1 + .01, w: 0, n: 3 + D * 12, j: .3, size: .013, splash: 3 + D * 14, mist: D > .3 ? 1 : 0 })); }), rnd);
   }
 
   const big = Math.abs(area(ponds[0].ring)) > Math.abs(area(ponds[1].ring)) ? ponds[0] : ponds[1], mid = big === ponds[0] ? [-18.9, 109.4] : [-4.6, 89.4];

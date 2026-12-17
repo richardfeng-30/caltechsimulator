@@ -55,6 +55,7 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 - `src/loading.js` is the loading screen: the list is in `index.html`, the 3D model of campus behind it is built in
   `src/model.js` and drawn by `src/model-view.js` in a worker, so it keeps moving while the page is busy.
 - `src/look.js` holds the palette and the shared lighting. `src/sky.js` holds time of day and weather.
+- `src/water.js` draws every pond and fountain. `src/flame.js` draws the rocket exhaust.
 - `src/trees.js` draws trees and bushes; `src/shrubs.js` turns hedges, beds and vines into leafy puffs for it.
 - `src/character.js` is everyone on campus: face, hairstyles (add new ones at the end of `LOOKS.style`), clothes, poses.
 - `src/landmarks/` has one file per landmark, or per group of houses that share a style. Its README explains how to add
