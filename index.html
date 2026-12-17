@@ -53,6 +53,20 @@
         background: #1f2021;
       }
     </style>
+    <script>
+      // Vercel Web Analytics. Vercel serves this script on the live site only, so skip it when running locally.
+      window.va =
+        window.va ||
+        function () {
+          (window.vaq = window.vaq || []).push(arguments);
+        };
+      if (!["localhost", "127.0.0.1"].includes(location.hostname)) {
+        const s = document.createElement("script");
+        s.defer = true;
+        s.src = "/_vercel/insights/script.js";
+        document.head.append(s);
+      }
+    </script>
   </head>
   <body>
     <canvas id="view" tabindex="0" aria-label="Campus view"></canvas>
