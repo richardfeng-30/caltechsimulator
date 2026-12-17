@@ -60,7 +60,8 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 
 Streets, paths, footprints and terrain come from real data. The landmarks listed in `src/landmarks/` were modelled
 by hand from photographs; backs and courtyards that no photo shows are guesses. Other buildings have generic facades.
-Building heights are partly estimated, many trees are scattered by rule, and the clutter in Murder Alley (pipes, tanks,
+They are kept to four floors at most, lower than some really are, so that the landmarks stand out (`heightOf` in
+`src/geom.js`). Many trees are scattered by rule, and the clutter in Murder Alley (pipes, tanks,
 dumpsters) is invented along the real service road.
 
 ## Credits

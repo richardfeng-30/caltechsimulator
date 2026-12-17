@@ -32,7 +32,7 @@ A record is `{ id, name, rings: [[[x, z], ...], ...holes], base (pad height), to
     sends you to; without one you arrive on the nearest path.
 - If you change `building.rings`, set `building.plan = building.rings` first: the map draws `plan`.
 - `shell.js` is a kit for ordinary buildings: walls with rows of windows along a footprint, arcades, walk-through
-  passages (`tunnel`, before `walls`), lettering, roof plant, solar panels, tables. Most of the newer landmarks use it.
+  passages (`tunnel`, before `walls`), outdoor steps, balustrades, lettering, roof plant, solar panels, tables. Most of the newer landmarks use it.
 - Shared facts go in `ID` in `src/buildings.js`, because landmarks are built in parallel: height `h`, a better `name`, and
   `tiled: 1` to keep the generated clay-tile roof over your own walls.
 - Coplanar faces z-fight: keep trims, signs and panes 3 to 5 cm proud. The ground is a 6 m lattice and slopes gently

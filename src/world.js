@@ -25,5 +25,6 @@ export async function createWorld({ data, roofs, renderer, scene, phone, only, s
   const trees = buildTrees(data, heightAt, buildings, ground, land, phone); scene.add(trees.group);
   const grass = buildGrass(heightAt, ground, phone); scene.add(grass.mesh);
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => !b.solid && inside(b.rings, x, z));
-  return { field, heightAt, buildings, land, ground, trees, grass, inBuilding };
+  const built = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z)); // buildings, and the floors, steps and walls of landmarks
+  return { field, heightAt, buildings, land, ground, trees, grass, inBuilding, built };
 }

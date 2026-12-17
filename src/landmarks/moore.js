@@ -39,6 +39,6 @@ export default function build(ctx) {
     for (const [a, c, w, d, h] of [[45.5, -212.5, 1.6, 1.3, 1.3], [57, -211.5, 2, 1.5, 1], [57.6, -227.6, 1.2, 1.8, 1.5], [45.5, -216.5, 1, 1, .8]]) box(a - w, r0, c - d, a + w, r0 + h, c + d, '#b7b1a3'); tube([58.6, r0, -216], [58.6, r0 + 5.5, -216], .05, .03, 5, '#8d8f8c'); }
 
   for (const x of [5, 15.6, 37.6, 50, 60]) trees.push({ x, z: -240.6 + rnd(), kind: 'jacaranda', s: .85 + rnd() * .25 }); for (const [a, c] of [[-4, 12], [14, 24], [32.4, 44], [46, 60]]) K.bush(a, -238.6, c, -237.7, y(a, -238) - .2, y(a, -238) + .65, { cell: 1.2, j: .16, leaves: 2 });
-  const m = new THREE.Mesh(K.geometry(), material); m.userData = { trees, lamps, paint, keep: [rect(15, -237, 41, -217), rect(-6, -251, 63, -236)], solids: H.solids, spots: { moore: { x: 29, y: y(29, -258), z: -258, yaw: Math.PI + .28, pitch: .08 } } };
+  const m = new THREE.Mesh(K.geometry(), material); m.userData = { trees, lamps, paint, keep: [rect(15, -237, 41, -217), rect(-6, -251, 63, -236)], solids: H.solids, spots: { moore: { x: 29, y: y(29, -253.5), z: -253.5, yaw: Math.PI + .28, pitch: .1 } } };
   return m;
 }

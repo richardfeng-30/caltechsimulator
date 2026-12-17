@@ -1,7 +1,7 @@
 // model.js: the little 3D campus behind the loading list. Built here from the map data as flat arrays, then drawn by
 // model-view.js in a worker, so it keeps turning while this thread is busy building the real thing.
 import * as THREE from 'three';
-import { toPts, inside, centroid, area, hash, closest } from './geom.js';
+import { toPts, inside, centroid, area, hash, closest, heightOf } from './geom.js';
 
 const IN = { base: '#394d36', grass: '#48633f', park: '#43603f', wood: '#37503a', pitch: '#5f8c4b', paving: '#857c6c', water: '#4b86aa', path: '#a9a286', road: '#8d8670', steps: '#b8af93', wall: '#d9d5cd', mark: '#f08243', line: '#ecca8d' };
 const OUT = { grass: '#2a3429', park: '#293529', wood: '#26322a', pitch: '#2f3a2b', paving: '#2b2b2a', water: '#2b4250', road: '#2d2d2c', path: '#272827', steps: '#272827', wall: '#55534e' };
@@ -20,7 +20,7 @@ export function modelData(data, landmarks) {
   for (const r of campus) r[0].forEach((p, i) => strip(p, r[0][(i + 1) % r[0].length], 5, rgb(IN.line)));
   const ground = P.length / 3;
   for (const b of data.buildings) {
-    const rings = b.rings.map(toPts), [cx, cz] = centroid(rings[0]), in_ = on(cx, cz), mark = landmarks.has(b.id), c = rgb(mark ? IN.mark : (in_ ? IN : OUT).wall), k = mark ? 2 : 1, h = !b.name && !b.lv && area(rings[0]) < 420 ? Math.min(b.h, 5) : b.h;
+    const rings = b.rings.map(toPts), [cx, cz] = centroid(rings[0]), in_ = on(cx, cz), mark = landmarks.has(b.id), c = rgb(mark ? IN.mark : (in_ ? IN : OUT).wall), k = mark ? 2 : 1, h = mark ? b.h : heightOf(b, area(rings[0])).h;
     const d = Math.min(255, Math.hypot(cx + 30, cz - 40) / 900 * 215 + hash(b.id) * 40 | 0); // they rise outwards from the middle
     for (const r of rings) r.forEach((p, i) => { const q = r[(i + 1) % r.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1, nx = dz / L, nz = -dx / L; for (const [s, y] of [[p, 0], [q, 0], [q, h], [p, 0], [q, h], [p, h]]) v(s[0], y, s[1], c, d, nx, 0, nz, k); });
     fill(rings, h, c, d, k);

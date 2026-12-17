@@ -566,10 +566,12 @@ export function createUI({ audio, touch }) {
     x.font = `600 ${fs}px Rubik, sans-serif`;
     x.textAlign = "center";
     x.lineJoin = "round";
+    const BRIEF = { "Red Door Cafe": "Red Door", "Fairchild Library": "Fairchild" }, // shorter still on a phone
+      LEFT = ["Parsons-Gates", "Turtle Pond"]; // and these make room for Dabney Hall and the library
     const dot = fs * 0.24,
       taken = [],
       at = spots.map(([n, s, q = s, short, [dx, dz] = [0, 0]]) => [
-        small && n === "Red Door Cafe" ? "Red Door" : short || n,
+        (small && BRIEF[n]) || short || n,
         (q.x - X0) * S,
         (q.z - Z0) * S,
         small ? 0 : dx * S,
@@ -595,6 +597,7 @@ export function createUI({ audio, touch }) {
       let spot = null;
       for (const [u, v] of [
         ...(small ? [] : [[m, b + f]]),
+        ...(small && LEFT.includes(n) ? [[a - side, b - fs * 0.1]] : []),
         [m, b + fs * 0.95],
         [m, b - fs * 0.95],
         [a + side, b],
@@ -605,6 +608,8 @@ export function createUI({ audio, touch }) {
         [a - side, b - fs * 0.8],
         [m, b + fs * 1.9],
         [m, b - fs * 1.9],
+        [a + side + fs * 0.2, b + fs * 0.3],
+        [m, b + fs * 2.05],
       ]) {
         const r = [
           u - w / 2 - fs * 0.12,

@@ -2,7 +2,7 @@
 // facade shader. STYLES describes the real ones; unnamed ones get an archetype by size and place.
 import * as THREE from 'three';
 import { U, CHUNKS, palette as C, casts } from './look.js';
-import { toPts, hash, area, inside, closest, Grid } from './geom.js';
+import { toPts, hash, area, inside, closest, heightOf, Grid } from './geom.js';
 
 const CHUNK = 250;
 // win: 0 punched, 1 arched ground floor, 2 ribbon, 3 curtain wall, 4 vertical fins, 5 blank
@@ -17,10 +17,11 @@ const ARCH = {
   house:   { wall: '#e6dcc6', trim: '#f6f0e2', roof: '#8f8577', win: 0, ww: 1.1, gap: 1.9, wh: .46 },
 };
 const ID = { // id -> [archetype, overrides]; name renames it in the game, tiled keeps the tiled roof over a landmark's own walls
-  w30086690: ['modern', { wall: '#dccfb6', win: 3 }], w30086723: ['mid', { win: 2 }], w30086726: ['mid', { wall: '#e3dccd', trim: '#eee8db', win: 4, ww: 1.5, gap: 1.0, wh: .74, eave: 1.9 }], w30086730: ['mid', { name: 'Ramo Auditorium', wall: '#e3dccd', trim: '#eee8db', win: 4, ww: 1.5, gap: 1.0, wh: .74, eave: 1.9 }], w30086749: ['modern', { wall: '#d8c4a4' }],
+  w30086690: ['modern', { name: 'Broad Center for the Biological Sciences' }], w30086723: ['mid', { win: 2 }], w30086726: ['mid', { name: 'The Mabel and Arnold Beckman Laboratories of Behavioral Biology' }], w30086730: ['mid', { name: 'Ramo Auditorium' }], w30086749: ['modern', { wall: '#d8c4a4' }],
   w30086758: ['mid', {}], w30086767: ['mid', { wall: '#d9d0be' }], w30086769: ['mid', {}], w30086775: ['glass', { wall: '#c9c1b0' }], w44634949: ['mid', { win: 5 }], w44634950: ['modern', {}],
-  w44634965: ['mid', {}], w44634969: ['mid', { win: 2 }], w44634973: ['modern', { wall: '#c4623a', trim: '#b4552f', win: 2 }], w44634983: ['shop', {}], w44634987: ['shop', { wall: '#b3a78f' }],
-  w44634991: ['mission', {}], w44635008: ['modern', { wall: '#dccfb6' }], w160068426: ['mission', { h: 3.4 }], w45094662: ['mission', { win: 1 }], w44635054: ['shop', { wall: '#d8ccb4', win: 4, ww: 2.4, gap: 2.4 }], w44635056: ['mid', { win: 4 }], w44635062: ['mid', {}],
+  w44634965: ['mid', {}], w44634969: ['mid', { win: 2 }], w44634973: ['modern', { name: 'Cahill Center for Astronomy and Astrophysics' }], w44634983: ['shop', {}], w44634987: ['shop', { wall: '#b3a78f' }],
+  w44634991: ['mission', {}], w44635008: ['modern', { wall: '#dccfb6' }], w160068426: ['mission', { h: 3.4 }], w45094662: ['mission', { name: 'Browne Dining Hall' }], w44635027: ['mission', { name: 'Parsons-Gates Hall of Administration' }], w44635060: ['mission', { name: 'Dabney Hall' }], w44635057: ['mission', { name: 'Ronald and Maxine Linde Hall of Mathematics and Physics' }],
+  ...Object.fromEntries(['w123323785', 'w123323786', 'w123323788'].map(id => [id, ['mission', { name: 'Norman Bridge Laboratory of Physics' }]])), w44635054: ['shop', { wall: '#d8ccb4', win: 4, ww: 2.4, gap: 2.4 }], w44635056: ['mid', { win: 4 }], w44635062: ['mid', {}],
   w44635071: ['mission', { win: 0 }], w44635077: ['mission', { win: 0 }], w44635063: ['mid', { win: 2 }], w44635065: ['mid', { win: 2 }], w44635196: ['parking', {}], w30794560: ['parking', {}], w30794564: ['parking', {}],
   w45095035: ['mission', {}], w1047787606: ['glass', { name: 'Chen Neuroscience Building', wall: '#c9b79a' }], w1058026917: ['glass', { wall: '#d2c6b0' }], w1478497309: ['glass', { name: 'Resnick Sustainability Institute', wall: '#a98a62', trim: '#c7a77b' }], r10138079: ['modern', { wall: '#e0d3ba', win: 3, gap: .5 }],
   r10129302: ['mission', { tiled: 1 }], r10130305: ['mission', { h: 10, tiled: 1 }], w32735459: ['mission', { h: 10, tiled: 1 }], w32735471: ['mission', { h: 9.8, tiled: 1 }],
@@ -70,14 +71,14 @@ export function buildBuildings(data, roofs, heightAt, skip) {
     const [an, ov] = ID[b.id] || [house || /House/.test(b.name || '') && A < 420 ? 'house' : old ? 'mission' : b.kind === 'apartments' || b.kind === 'dormitory' ? 'dorm' : A > 900 ? 'modern' : 'shop', {}];
     const st = { ...ARCH[an], ...ov };
     if (an === 'house') { st.wall = HOUSE_WALLS[Math.floor(j * 8)]; st.roof = HOUSE_ROOFS[Math.floor(hash(b.id + 'r') * 6)]; }
-    const roof = roofs[b.id], h = house && !b.lv ? (shed ? 2.8 : j < 0.62 ? 3.9 : 6.4) : st.h || b.h;
+    const roof = roofs[b.id], low = heightOf(b, A), h = skip.has(b.id) ? st.h || b.h : st.h || low.h; // a landmark's own file works from the mapped height
     const base = g[g.length >> 1], foot = g[0] - 0.8, top = base + h, pitch = an === 'house' ? 0.45 : 0.4;
     const rec = { id: b.id, name: st.name || b.name, rings, base, top, h, pitch: roof ? pitch : 0, rise: roof ? roof.m * pitch : 0, box: [x0, z0, x1, z1], cx, cz, area: A };
     records.push(rec); grid.add(rec, x0, z0, x1, z1);
     const own = skip.has(b.id); if (own && !(st.tiled && roof)) continue;
     const key = `${Math.floor(cx / CHUNK)},${Math.floor(cz / CHUNK)}`; if (!chunks.has(key)) chunks.set(key, new Batch());
     const B = chunks.get(key), wall = lin(st.wall, 0.95 + j * 0.1), trim = lin(st.trim);
-    const fh = house ? 3 : b.lv ? Math.min(4.6, Math.max(3, h / b.lv)) : h / Math.max(1, Math.round(h / 3.9)), bay = st.ww + st.gap * (house ? 0.9 + j * 0.5 : 1);
+    const fh = house ? 3 : h / (low.floors || 1), bay = st.ww + st.gap * (house ? 0.9 + j * 0.5 : 1);
     const s = [fh, st.ww, bay, 0], w = [shed ? 5 : st.win, st.wh, j * 91.7, an === 'house' ? 0 : 1];
     if (roof) {
       if (!own) for (const r of rings) walls(B, r, foot, top, base, wall, 1, s, w);
@@ -94,10 +95,6 @@ export function buildBuildings(data, roofs, heightAt, skip) {
       for (const r of ins) walls(B, [...r].reverse(), top, par, base, trim, 2, NS, NW);
       rings.forEach((r, k) => { const q = ins[k]; for (let i = 0; i < r.length; i++) { const n = (i + 1) % r.length; B.quad([[r[i][0], par, r[i][1]], [r[n][0], par, r[n][1]], [q[n][0], par, q[n][1]], [q[i][0], par, q[i][1]]], null, [0, 1, 0], trim, 0, 0); } });
       cap(B, ins, top, lin(st.roof, 0.94 + j * 0.12));
-      if (st.eave) { // a deep concrete roof slab, as on the two long labs beside Beckman Mall
-        const a = rings[0], o = inset(a, -st.eave), lo = top - .35; walls(B, o, lo, par, base, trim, 2, NS, NW);
-        for (let i = 0; i < a.length; i++) { const n = (i + 1) % a.length; B.quad([[a[i][0], lo, a[i][1]], [a[n][0], lo, a[n][1]], [o[n][0], lo, o[n][1]], [o[i][0], lo, o[i][1]]], null, [0, -1, 0], trim, 0, 0); B.quad([[o[i][0], par, o[i][1]], [o[n][0], par, o[n][1]], [a[n][0], par, a[n][1]], [a[i][0], par, a[i][1]]], null, [0, 1, 0], trim, 0, 0); }
-      }
       if (A > 380) { // plant on the roof: boxes that break the skyline
         let seed = j; const rnd = () => (seed = (seed * 9301 + 0.49297) % 1);
         for (let i = 0, n = Math.min(7, 2 + A / 500 | 0); i < n; i++) { const x = x0 + (x1 - x0) * (.15 + .7 * rnd()), z = z0 + (z1 - z0) * (.15 + .7 * rnd()), a = 1.2 + rnd() * 2.6, d = 1.2 + rnd() * 2.2, hh = 1 + rnd() * 1.7;

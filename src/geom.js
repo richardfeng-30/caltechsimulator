@@ -29,6 +29,15 @@ export function inside(rings, x, z) {
 export const centroid = r => { let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; };
 export const area = r => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
 
+// How tall an ordinary building stands, as { h, floors }. The campus is kept low so that the modelled landmarks read against
+// it: two to four floors, by the mapped floor count where there is one and by size where there is not. Small unnamed
+// footprints are houses and sheds (no floor count), and nothing is ever drawn taller than the map data has it.
+export const STOREY = 3.4;
+export function heightOf(b, A) {
+  const j = hash(b.id); if (!b.lv && !b.name && A < 420) return { h: A < 60 ? 2.8 : j < .62 ? 3.9 : 6.4, floors: 0 };
+  const k = hash(b.id + 'f'), floors = b.lv ? Math.min(4, b.lv) : A < 600 ? 2 : A < 1800 ? (k < .55 ? 2 : 3) : k < .55 ? 3 : 4, h = Math.min(b.h, floors * STOREY + .3); return { h, floors: Math.max(1, Math.min(floors, Math.round(h / STOREY))) };
+}
+
 // Uniform grid over bounding boxes: "which footprints are near (x, z)" without scanning them all. No allocation
 // per query, so it is safe to call many times a frame (collision, camera, tree scatter).
 export class Grid {

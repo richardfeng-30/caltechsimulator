@@ -2,7 +2,9 @@
 import { toPts, inside, centroid, closest } from './geom.js';
 
 const ALSO = { 'Caltech Hall': 'millikan library', 'Turtle Pond': 'turtles', 'Red Door Cafe': 'coffee', 'Fairchild Library': 'sherman sfl', 'Annenberg Center': 'cs cms computer science', 'Beckman Mall': 'court of man', 'Venerable House': 'ruddock north houses', 'Page House': 'north houses', 'Lloyd House': 'north houses', 'Fleming House': 'south houses', 'Ricketts House': 'south houses skurve', 'Dabney House': 'south houses darb', 'Blacker House': 'south houses mole',
-  'Resnick Sustainability Institute': 'center rsi', 'Moore Laboratory': 'radio telescope dish electrical engineering', 'Ramo Auditorium': 'baxter lecture hall humanities', 'Chen Neuroscience Building': 'tianqiao chrissy research institute', 'Braun Athletic Center': 'gym pool sports', 'Brown Gym': 'basketball sports', 'North Field': 'soccer baseball sports', 'Track': 'south field running sports' };
+  'Resnick Sustainability Institute': 'center rsi', 'Moore Laboratory': 'radio telescope dish electrical engineering', 'Ramo Auditorium': 'baxter lecture hall humanities', 'Chen Neuroscience Building': 'tianqiao chrissy research institute',
+  'The Mabel and Arnold Beckman Laboratories of Behavioral Biology': 'beckman labs bbb', 'Cahill Center for Astronomy and Astrophysics': 'astro', 'Broad Center for the Biological Sciences': 'biology', 'Browne Dining Hall': 'chandler lee convenience store c-store food cafeteria', 'Parsons-Gates Hall of Administration': 'president office chemistry', 'Dabney Hall': 'humanities lounge garden of the associates', 'Norman Bridge Laboratory of Physics': 'east west annex', 'Ronald and Maxine Linde Hall of Mathematics and Physics': 'sloan math high voltage',
+  'Braun Athletic Center': 'gym pool sports', 'Brown Gym': 'basketball sports', 'North Field': 'soccer baseball sports', 'Track': 'south field running sports' };
 const words = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’.]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
 const same = s => words(s).filter(w => w !== 'the' && w !== 'sherman').join(' '), SHORT = { blvd: 'boulevard', rd: 'road', pkwy: 'parkway', lab: 'laborator', labs: 'laborator' };
 
@@ -36,7 +38,7 @@ function typo(a, w, max) { // is `a` within `max` edits of the start of `w`?
 export function searchPlaces(list, text) {
   const q = words(text); if (!q.length) return list.filter(p => p.top); const all = q.join(' '), one = q.join('');
   const rank = hit => list.map(p => [p, hit(p)]).filter(v => v[1] > 0).sort((a, b) => b[1] - a[1] || a[0].name.length - b[0].name.length || a[0].name.localeCompare(b[0].name)).map(v => v[0]);
-  const begins = p => q.every(t => p.w.some(w => w.startsWith(t) || SHORT[t] && w.startsWith(SHORT[t]))), score = p => (p.first === all ? 8 : 0) + (p.first.startsWith(all) ? 4 : 0) + (p.top ? 3 : 0);
+  const begins = p => q.every(t => p.w.some(w => w.startsWith(t) || SHORT[t] && w.startsWith(SHORT[t]))), score = p => (p.first === all ? 8 : 0) + (p.first.startsWith(all) ? 4 : 0) + (p.top ? 5 : 0);
   const a = rank(p => begins(p) ? 1 + score(p) : one.length > 1 && p.initials.startsWith(one) ? 1 : 0); if (a.length) return a;
   return rank(p => q.every(t => t.length > 3 && p.w.some(w => w.includes(t) || typo(t, w, t.length > 6 ? 2 : 1))) ? 1 + (p.top ? 1 : 0) : 0);
 }

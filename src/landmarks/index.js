@@ -11,6 +11,7 @@ export const LANDMARKS = {
   'olive-walk': [], 'red-door': ['w726013375'], annenberg: ['w44635014'], 'fairchild-library': ['w44635080'], 'murder-alley': [],
   'south-houses': ['r10129302', 'r10130305', 'w32735459', 'w32735471'], 'north-houses': ['w32735362', 'w32735342', 'w32735305'], avery: ['r364262'], moore: ['w30086749'], 'beckman-institute': ['r333928'], bechtel: ['r9162392'],
   chen: ['w1047787606'], resnick: ['w1478497309'], ramo: ['w30086730'],
+  'beckman-labs': ['w30086726'], cahill: ['w44634973'], broad: ['w30086690'], browne: ['w45094662'], 'parsons-gates': ['w44635027'], 'dabney-hall': ['w44635060'], bridge: ['w123323785', 'w123323786', 'w123323788'], linde: ['w44635057'],
 };
 export const replaced = new Set(Object.values(LANDMARKS).flat());
 
