@@ -72,6 +72,7 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
     // the body
     const v = st.mode === 'bike' ? bike : st.mode === 'scooter' ? scooter : null; rig.position.copy(pos); rig.rotation.set(0, st.yaw, 0);
     if (v) { const a = heightOn(-.5), b = heightOn(.5), tilt = st.ground ? Math.atan2(a - b, 1) : THREE.MathUtils.clamp(vel.y * .04, -.3, .3); v.group.position.copy(pos); v.group.rotation.set(tilt, st.yaw, st.lean * .3, 'YXZ'); rig.rotation.set(tilt, st.yaw, st.lean * .3, 'YXZ'); for (const w of v.wheels) w.rotation.x -= moved / v.R; v.steer.rotation.y = st.steer; if (v.crank) v.crank.rotation.x = -st.phase * Math.PI * 2; }
+    const pk = character.packM; pk.scale.setScalar(THREE.MathUtils.clamp((pk.visible ? pk.scale.x : 0) + (st.mode === 'fly' ? dt : -dt) * 7, 0, 1)); pk.visible = pk.scale.x > 0; // the rocket pack pops on for a flight and off after it
     character.pose({ mode: st.mode, phase: st.phase, speed: fly ? Math.min(1, st.speed / 16) : Math.min(1, st.speed / (M.v * .7)), run, air: !st.ground, vy: vel.y, lean: st.lean, carry: st.carry, throw_: st.throw_, wave: st.wave, look: THREE.MathUtils.clamp(wrap(st.camYaw - st.yaw), -.6, .6) * (mag < .1 && !fly && Math.abs(wrap(st.camYaw - st.yaw)) < 1.6 ? .7 : 0) }, dt);
     if (free) follow(dt, M, run, moved, fly, wheels, mag); return thrust;
   }

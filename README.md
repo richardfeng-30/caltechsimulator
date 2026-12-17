@@ -69,5 +69,6 @@ dumpsters) is invented along the real service road.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL.
 - Terrain: USGS 3D Elevation Program (public domain).
 - [three.js](https://threejs.org) r170, MIT (`vendor/three/LICENSE`).
-- [Rubik](https://fonts.google.com/specimen/Rubik), SIL Open Font License (`vendor/fonts/LICENSE`).
+- [Rubik](https://fonts.google.com/specimen/Rubik) and [Inter](https://github.com/rsms/inter), SIL Open Font License
+  (`vendor/fonts/LICENSE`).
 - Started from the campus toolkit, MIT (`LICENSE`).

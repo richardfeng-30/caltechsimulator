@@ -56,7 +56,7 @@ const limbGeo = (parts) => join(parts.map(([g, c]) => paint(g, c)));
 export function createCharacter(look = DEFAULT_LOOK, { pack = true } = {}) {
   const mat = solidMaterial(), rig = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); rig.add(body); body.add(torso); torso.add(head);
   const M = g => casts(new THREE.Mesh(g || new THREE.BufferGeometry(), mat)), J = (parent, x, y, z) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); return j; };
-  const headM = M(), torsoM = M(), packM = pack ? M(packGeo()) : null; head.add(headM); torso.add(torsoM); if (packM) torso.add(packM);
+  const headM = M(), torsoM = M(), packM = pack ? M(packGeo()) : null; head.add(headM); torso.add(torsoM); if (packM) { torso.add(packM); packM.visible = false; } // worn only in the air: player.js shows it
   body.position.y = .42; head.position.set(0, .43, 0);
   const arms = [-1, 1].map(s => { const a = J(torso, s * .2, .345, 0), am = M(), e = J(a, 0, -.15, 0), em = M(); a.add(am); e.add(em); return { a, am, e, em, s }; });
   const legs = [-1, 1].map(s => { const h = J(body, s * .095, 0, 0), hm = M(), k = J(h, 0, -.19, 0), km = M(), f = J(k, 0, -.175, 0), fm = M(); h.add(hm); k.add(km); f.add(fm); return { h, hm, k, km, f, fm, s }; });
