@@ -11,9 +11,9 @@ const KEYS = [
   K(5,    '#0c1533', '#1d2b55', '#3a3f66', '#59486a', '#8fa8e0', 0.22, '#5168ac', 0.32, 1),
   K(6.3,  '#2c4a86', '#8a7fa6', '#e0a08c', '#ffb072', '#ffab6a', 0.9,  '#8a8fc0', 0.48, 0.45),
   K(7.5,  '#3f78c0', '#9dbbd8', '#edd3b4', '#ffdca4', '#ffdcb4', 1.6,  '#a6b4d2', 0.70, 0.02),
-  K(10,   '#3274cc', '#86b7e6', '#cfe0ea', '#f2ecd6', '#fff0d2', 2.35, '#9dbbe4', 0.66, 0),
-  K(13,   '#2c6dcb', '#7fb4e8', '#cbe0ee', '#eef0e2', '#fff5e0', 2.5,  '#a2c0e8', 0.70, 0),
-  K(15.5, '#3372c4', '#92b8da', '#e4dcc6', '#ffe8b8', '#ffe9c6', 1.85,  '#a9b9d4', 0.74, 0),
+  K(10,   '#4b86cc', '#9cc3e4', '#cfe0ea', '#f2ecd6', '#fff0d2', 2.35, '#9dbbe4', 0.66, 0),
+  K(13,   '#4683cd', '#98c1e6', '#cbe0ee', '#eef0e2', '#fff5e0', 2.5,  '#a2c0e8', 0.70, 0),
+  K(15.5, '#4a82c4', '#a2c2da', '#e4dcc6', '#ffe8b8', '#ffe9c6', 1.85,  '#a9b9d4', 0.74, 0),
   K(17.2, '#3b69ac', '#a9b4c4', '#f0cb9c', '#ffcf8e', '#ffd2a0', 1.72, '#a8b0c8', 0.78, 0.05),
   K(18.3, '#35508e', '#a88fa4', '#f0a274', '#ff9f58', '#ffa469', 1.3,  '#9a98ba', 0.60, 0.4),
   K(19.2, '#1c2b60', '#5b5486', '#b4738a', '#e88468', '#d99ab0', 0.16, '#6672b0', 0.46, 0.85),
@@ -56,10 +56,31 @@ export function createSky(scene) {
           c += step(0.965, r.r) * smoothstep(0.42, 0.0, length(fract(s) - 0.5)) * r.g * 1.3 * tw * smoothstep(0.55, 1.0, uNight) * open * smoothstep(0.02, 0.25, d.y);
           float m = dot(d, uSunDir); c += vec3(0.95, 0.97, 1.0) * smoothstep(0.9994, 0.9996, m) * 2.2 * smoothstep(0.6, 1.0, uNight) * open + vec3(0.25, 0.32, 0.5) * pow(max(m, 0.0), 90.0) * uNight;
         }
-        if (d.y > 0.01) { // two cloud decks, lit from the sun's side
+        float ov = smoothstep(0.7, 0.95, uCloud);
+        vec3 lit1 = mix(uHorizon, uSunColor, 0.55) * (0.30 + 0.80 * day) * mix(1.08, 0.6, uCloud * uCloud), lit2 = mix(uSkyMid, uHorizon, 0.6) * mix(0.96, 0.6, uCloud * uCloud);
+        if (d.y > 0.02 && ov < 1.0) { // high cloud, brushed on in long flat strokes with a clean edge
+          vec2 p = d.xz / (d.y + 0.22) * 2.6 + uTime * 0.0022 * uWind, q = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94))); q.y += 0.5 * fbm(q * vec2(0.5, 0.9) + 3.0);
+          float f = fbm(q * vec2(0.55, 2.6)) * 0.7 + fbm(q * vec2(1.7, 7.5) + 11.0) * 0.3, gap = fbm(p * 0.55 + 20.0), th = 0.63 - uCloud * 0.20 - (gap - 0.5) * 0.36;
+          float a = smoothstep(th, th + 0.035, f), b = smoothstep(th + 0.075, th + 0.11, f);
+          c = mix(c, mix(mix(c, lit1, 0.42), mix(c, lit1, 0.86), b), a * smoothstep(0.02, 0.14, d.y) * (1.0 - ov) * (0.35 + 0.65 * day));
+        }
+        if (d.y > -0.01 && d.y < 0.5 && ov < 1.0) { // heaped cloud standing on the skyline: rows of round puffs, two flat tones
+          for (int k = 0; k < 2; k++) {
+            float n = k == 0 ? 150.0 : 96.0, cell = 6.2831853 / n, rise = k == 0 ? 0.085 : 0.03, u = (atan(d.z, d.x) / 6.2831853 + 0.5) * n + uTime * (k == 0 ? 0.005 : 0.009) * uWind.x, best = -1.0; vec2 nb = vec2(0.0), wob = (vec2(fbm(vec2(u, d.y / cell) * 1.1), fbm(vec2(u, d.y / cell) * 1.1 + 31.0)) - 0.5) * 0.75;
+            for (int j = -3; j <= 3; j++) for (int q = 0; q < 2; q++) { // each step along the skyline has a low wide puff and a smaller one on its shoulder
+              float m = mod(floor(u) + float(j), n), at = m / 9.0, e = fract(at), g0 = texelFetch(uNoise, ivec2(int(at) * 5 + 3, 40 + k), 0).r, g1 = texelFetch(uNoise, ivec2(int(mod(floor(at) + 1.0, floor(n / 9.0))) * 5 + 3, 40 + k), 0).r, heap = smoothstep(0.50 - uCloud * 0.62, 1.0, mix(g0, g1, e * e * (3.0 - 2.0 * e)));
+              if (heap <= 0.02) continue; vec4 h = texelFetch(uNoise, ivec2(int(m), 20 + k * 2 + q), 0); float R = (q == 0 ? 1.0 + 0.9 * h.r : 0.6 + 0.6 * h.r) * (0.45 + 0.9 * heap);
+              vec2 o = vec2(u - floor(u) - float(j) - h.g, (d.y - rise) / cell - (q == 0 ? 0.35 : 1.3 + 1.1 * h.b) * heap * 1.7) + wob; float s = 1.0 - length(o) / R; if (s > best) { best = s; nb = o / R; }
+            }
+            float fw = 0.02 + 0.6 * fwidth(d.y) / cell, cover = smoothstep(0.0, fw, best) * smoothstep(rise - 0.03, rise + 0.05, d.y);
+            vec2 L = normalize(vec2(dot(normalize(uSunPos.xz + 1e-4), normalize(vec2(-d.z, d.x) + 1e-4)), 1.1)); float hi = 1.0 - smoothstep(0.96, 1.02, length(nb - L * 0.34)); // a crescent of shade under each puff
+            c = mix(c, mix(lit2, lit1, 0.42 + 0.58 * hi), cover * (k == 0 ? 0.70 : 0.92) * (1.0 - ov) * (0.22 + 0.78 * day));
+          }
+        }
+        if (d.y > 0.01 && ov > 0.0) { // the grey lid of an overcast or rainy day
           vec2 p = d.xz / (d.y + 0.16) * 5.0 + uTime * 0.006 * uWind; vec2 w = p + fbm(p * 0.7) * 1.4;
           float f = fbm(w) * 0.65 + fbm(w * 2.7 + 9.0) * 0.35;
-          float th = 0.70 - uCloud * 0.42, ov = smoothstep(0.7, 0.95, uCloud), dens = max(smoothstep(th, th + 0.17, f), ov * 0.96);
+          float dens = ov * 0.96;
           float f2 = fbm(w + normalize(uSunPos.xz + 1e-4) * 0.35) * 0.65 + fbm(w * 2.7 + 9.0) * 0.35;
           float lightSide = clamp(0.55 + (f - f2) * 3.2, 0.0, 1.0);
           vec3 shade = mix(uSkyMid, uHorizon, 0.45) * mix(0.82, 0.5, uCloud * uCloud), bright = mix(uHorizon, uSunColor, 0.6) * (0.35 + 0.95 * day) * mix(1.1, 0.55, uCloud * uCloud);

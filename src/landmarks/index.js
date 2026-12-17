@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, paint, solidMaterial, waterMaterial, casts } from '../look.js';
 import { area, inside, closest } from '../geom.js';
+import { shrubbery } from '../shrubs.js';
 
 // file -> OSM ids of the extruded buildings it replaces
 export const LANDMARKS = {
@@ -16,12 +17,12 @@ export const LANDMARKS = {
 export const replaced = new Set(Object.values(LANDMARKS).flat());
 
 export async function buildLandmarks({ data, records, heightAt, only }) {
-  const group = new THREE.Group(), byId = new Map(records.map(r => [r.id, r])), built = {}, failed = {}, out = { trees: [], paint: [], keep: [], solids: [], lamps: [], spots: {}, updates: [] };
+  const group = new THREE.Group(), byId = new Map(records.map(r => [r.id, r])), built = {}, failed = {}, out = { trees: [], paint: [], keep: [], solids: [], lamps: [], spots: {}, updates: [], shrubs: [] }, leafy = shrubbery(out.shrubs);
   await Promise.all(Object.entries(LANDMARKS).map(async ([name, ids]) => {
     if (only && !only.includes(name)) return;
     try {
       const { default: build } = await import(`./${name}.js`);
-      const obj = build({ THREE, data, records, byId, building: byId.get(ids[0]), heightAt, palette, paint, mergeGeometries, area, inside, closest, material: solidMaterial(), water: waterMaterial(), casts });
+      const obj = build({ THREE, data, records, byId, building: byId.get(ids[0]), heightAt, palette, paint, mergeGeometries, area, inside, closest, material: solidMaterial(), water: waterMaterial(), casts, leafy });
       obj.name = `landmark:${name}`; group.add(obj); let tris = 0, calls = 0;
       obj.traverse(o => { if (o.isMesh) { calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.count ?? 1); if (o.material !== waterMaterial() && !o.userData.depth) casts(o); } });
       built[name] = { tris, calls }; const u = obj.userData;

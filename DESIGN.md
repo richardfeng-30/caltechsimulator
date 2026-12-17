@@ -16,6 +16,12 @@ An unofficial, walkable Caltech.
   a random time of day. A full day passes in 24 minutes.
 - **Colour:** real Caltech materials pushed a little warmer and more saturated than photos. Shade keeps its hue.
 - **Nostalgia:** film-like curve with lifted warm blacks, light vignette, fine grain, soft generative piano.
+- **Foliage:** smooth rounded clumps in two or three flat tones with leafy edges, never loose triangles. Hedges, bushes
+  and wall vines are made of the same puffs.
+- **Sky:** brushed streaks high up, heaped clouds along the skyline.
+- **People:** head about 38% of their height. Two small flat oval eyes set low and wide, a blush, a small smile; no
+  eyebrows, nose or eye highlights. Puffy college jacket with a plain "C" (not the official seal), straight trousers,
+  round dark shoes. Arms and legs are one skin over a skeleton, so they bend and never look jointed.
 - **Weather:** clear, scattered cloud, marine layer, rain, thunderstorm, Santa Ana wind. All are real Pasadena weather.
 
 ## Palette
@@ -27,11 +33,11 @@ An unofficial, walkable Caltech.
 | White concrete (Beckman, 1960s) | `#f1ece0` |
 | Modern panel | `#cfc6b6` |
 | Glass | `#3d4a52` |
-| Lawn | `#7f9f4c` |
-| Walks | `#d9ccb4` |
-| Asphalt | `#7c7a78` |
-| Olive leaf | `#8b9870` |
-| Oak leaf | `#5f7f3c` |
+| Lawn | `#70885a` |
+| Walks | `#c3baa9` |
+| Asphalt | `#6d7078` |
+| Olive leaf | `#9aa582` |
+| Oak leaf | `#758d52` |
 | Caltech orange (accent) | `#ff6c0c` |
 | UI ink / paper | `#3a2a1e` / `#fff6e6` |
 

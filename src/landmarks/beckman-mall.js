@@ -1,17 +1,15 @@
 // Beckman Mall, once the "Court of Man": a plain lawn between two rows of old olives, on axis with the auditorium.
 // Also the Gene Pool in front of the Beckman Institute: jets arch over a double helix laid in the tiles.
-export default function build({ THREE, data, heightAt, palette, paint, mergeGeometries, material, water }) {
+export default function build({ THREE, data, heightAt, palette, paint, mergeGeometries, material, water, leafy }) {
   const parts = [], solids = [], lamps = [], trees = [], add = (g, c, o) => parts.push(paint(g, c, o)), PI = Math.PI;
   const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const rnd = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-  const walk = palette.path, bed = '#6f7a45', stone = '#cfc5b4';
+  const walk = palette.path, bed = '#697f4c', stone = '#cfc5b4';
 
-  // clipped hedge: a box whose faces are nudged about, darker toward the ground
+  // clipped hedge
   const hedge = (x0, z0, x1, z1, h, c = '#5c7839') => {
-    const L = x1 - x0, W = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y = Math.min(heightAt(x0, z0), heightAt(x1, z1), heightAt(cx, cz)) - .15, top = Math.max(heightAt(x0, z0), heightAt(x1, z1)) + h - y;
-    const g = new THREE.BoxGeometry(L, top, W, Math.max(1, Math.round(L / 1.1)), 2, Math.max(1, Math.round(W / 1.1))).translate(cx, y + top / 2, cz), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const a = Math.round(p.getX(i) * 20), b = Math.round(p.getZ(i) * 20 + p.getY(i) * 70); p.setXYZ(i, p.getX(i) + (rnd(a, b) - .5) * .16, p.getY(i) + (rnd(b, a) - .5) * .1, p.getZ(i) + (rnd(a + 9, b) - .5) * .16); }
-    g.computeVertexNormals(); const q = paint(g, c), pos = q.attributes.position, col = q.attributes.color; for (let i = 0; i < pos.count; i++) { const k = .62 + .5 * (pos.getY(i) - y) / top; col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k); } parts.push(q);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y = Math.min(heightAt(x0, z0), heightAt(x1, z1), heightAt(cx, cz)) - .15, top = Math.max(heightAt(x0, z0), heightAt(x1, z1)) + h - y;
+    leafy.box(x0, z0, x1, z1, y, y + top, c);
     if (h > .6) solids.push({ rings: [rect(x0, z0, x1, z1)], base: y, top: y + top });
   };
   const bench = (x, z, yaw = 0) => { // backless concrete slab, as beside the mall walks

@@ -58,9 +58,9 @@ export function buildTerrain(field, ground) {
           b = mix(b, uKerb, s.b); b = mix(b, uWalk, s.r); b = mix(b, uKerb, s.b * step(0.5, k.g + k.b) * (1.0 - s.r)); b = mix(b, uRoad, s.g); m.r *= 1.0 - max(s.r, max(s.g, s.b)) * core; m.g = max(m.g * (1.0 - s.g), s.r * core); a = mix(a, b, core); }
         float big = fbm(w * 0.06), mid = fbm(w * 0.55), fine = fbm(w * 7.0);
         float g = m.r, pv = m.g;
-        a *= 1.0 + (big - 0.5) * 0.34 * (0.35 + g);                            // sun-bleached and lush patches
+        a *= 1.0 + (smoothstep(0.40, 0.60, big) - 0.5) * 0.13 * (0.35 + g);    // broad soft strokes: sun-bleached and lush
         a = mix(a, a * vec3(1.12, 1.02, 0.80), g * smoothstep(0.52, 0.75, fbm(w * 0.11 + 30.0)) * 0.55);
-        a *= 1.0 + (mid - 0.5) * 0.16 + (fine - 0.5) * 0.34 * near * (0.45 + 0.75 * g);
+        a *= 1.0 + (mid - 0.5) * 0.10 + (fine - 0.5) * 0.10 * near;
         if (pv > 0.1) { // walks: scored joints every 1.5 m, with slabs of slightly different value
           vec2 q = w / 1.5, f = abs(fract(q) - 0.5); float fw = fwidth(q.x) + fwidth(q.y);
           float j = smoothstep(0.485 - fw, 0.492, max(f.x, f.y)) * (1.0 - smoothstep(0.1, 0.5, fw));

@@ -5,9 +5,9 @@ import * as THREE from 'three';
 export const palette = {
   stucco: '#e6d3ae', trim: '#f0e4ca', base: '#c9b48e', tile: '#a9674b', concrete: '#f1ece0', panel: '#cfc6b6',
   glass: '#3d4a52', roof: '#dcd6ca', metal: '#8d9296', darkMetal: '#4a4b4d', wood: '#7a5236', brick: '#a3553b',
-  ground: '#8a8b68', grass: '#75895a', park: '#6f8456', wood_: '#697d50', pitch: '#6f8f58', water: '#4f7f7c',
-  path: '#d9ccb4', road: '#7c7a78', steps: '#cfc1a8', paving: '#a8a099', curb: '#c8beaa', soil: '#8a6a4a',
-  broad: '#5f7a4a', oak: '#546b44', olive: '#8a9479', palm: '#73854e', conifer: '#4c6549', jacaranda: '#9b86c9', trunk: '#77695a',
+  ground: '#86896a', grass: '#70885a', park: '#6b8556', wood_: '#647c50', pitch: '#698c57', water: '#4f7f7c',
+  path: '#c3baa9', road: '#6d7078', steps: '#c2b8a5', paving: '#a19c98', curb: '#b9b2a4', soil: '#8a6a4a',
+  broad: '#8a9f5c', oak: '#758d52', olive: '#9aa582', palm: '#84955c', conifer: '#5f7d5a', jacaranda: '#a796cf', trunk: '#645b50',
   orange: '#ff6c0c', ink: '#3a2a1e', paper: '#fff6e6', red: '#b3261e', window: '#ffc27a',
 };
 
@@ -67,7 +67,7 @@ float cloudShade(vec2 p) { // slow cloud shadows drifting over the ground
 export const LIGHT = /* glsl */`
 vec3 lit(vec3 albedo, vec3 n, float shadow, vec3 wp, float wrap) {
   float ndl = dot(n, uSunDir);
-  float s = smoothstep(-wrap, 1.0, ndl) * 1.12; s = mix(s, smoothstep(0.0, 0.35, ndl), 0.45);
+  float s = smoothstep(-wrap, 1.0, ndl) * 1.12; s = mix(s, smoothstep(0.0, 0.14, ndl) * 0.86, 0.62);   // mostly one clean step from light to shade, like paint
   vec3 sun = uSunTint * s * shadow * cloudShade(wp.xz);
   vec3 amb = mix(uBounce, uSkyAmb, n.y * 0.5 + 0.5) + uBounce * 0.35 * (1.0 - abs(n.y)) + uFlash * vec3(0.9, 1.0, 1.3);
   if (uLamp > 0.01) { vec2 q = (wp.xz - uLampRect.xy) / uLampRect.zw; if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) { vec4 m = texture2D(uLampMap, q); amb += m.rgb * uLamp * exp(-max(wp.y - m.a - 2.5, 0.0) * 0.55) * (0.7 + 0.3 * abs(n.y)); } }
@@ -109,6 +109,13 @@ export const depthMaterial = new THREE.ShaderMaterial({
   fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }',
 });
 
+// The same for bodies that bend (THREE.SkinnedMesh).
+export const skinDepth = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: `#include <skinning_pars_vertex>
+void main() { vec3 transformed = position;
+#include <skinbase_vertex>
+#include <skinning_vertex>
+gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`, fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
+
 // The one material for everything coloured per vertex: landmarks, props, characters.
 // aGlow (0..1): the surface lights up at night (window panes, lamps). aTint: how much instanceColor applies.
 let solid;
@@ -139,12 +146,41 @@ export function solidMaterial() {
       void main() {
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         float mott = fbm((abs(n.y) > 0.5 ? vWorld.xz : vWorld.xy + vWorld.zy) * 1.3);
-        vec3 a = vCol * (0.94 + 0.12 * mott) * (1.0 - 0.25 * uWet * max(n.y, 0.0));
+        vec3 a = vCol * (0.97 + 0.06 * mott) * (1.0 - 0.25 * uWet * max(n.y, 0.0));
         vec3 c = lit(a, n, vWorld);
         vec3 v = normalize(cameraPosition - vWorld);
         if (vGlow > 0.01) c += mix(uSkyMid * 0.4 * pow(max(1.0 - abs(dot(n, v)), 0.0), 3.0), vec3(0.0), uNight) * vGlow;
         c = fog(c, vWorld) + vec3(1.0, 0.62, 0.28) * vGlow * uLamp * 1.5;
         gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+}
+
+// Characters: flat colour in two tones with a soft join and a thin lit rim, and no shadow of their own across the face.
+// aGlow here means how soft the join is (1 = faces: no line at all).
+// Bending bodies (THREE.SkinnedMesh) get their own copy, so that three never has to switch one material between the two.
+const toon = {};
+export function toonMaterial(bends = false) {
+  return toon[bends] ||= new THREE.ShaderMaterial({
+    uniforms: U, vertexColors: true, side: THREE.DoubleSide,
+    vertexShader: /* glsl */`#include <skinning_pars_vertex>
+      attribute float aGlow; varying vec3 vCol, vN, vWorld; varying float vSoft;
+      void main() {
+        vCol = color; vSoft = aGlow; vec3 transformed = position, objectNormal = normal;
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <skinning_vertex>
+        vec4 wp = modelMatrix * vec4(transformed, 1.0); vWorld = wp.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */`${CHUNKS}
+      varying vec3 vCol, vN, vWorld; varying float vSoft;
+      void main() {
+        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vWorld);
+        float sh = shadowAt(vWorld + uSunDir * 0.8, n), b = smoothstep(mix(-0.02, -1.25, vSoft), mix(0.16, 0.75, vSoft), dot(n, uSunDir)) * sh, rim = smoothstep(0.60, 0.80, 1.0 - max(dot(n, v), 0.0)) * (0.5 + 0.5 * n.y);
+        vec3 dark = pow(vCol, vec3(1.14)) * vec3(0.94, 0.88, 0.94);
+        vec3 c = lit(mix(dark, vCol, b), normalize(n * 0.5 + vec3(0.0, 0.8, 0.0)), 0.0, vWorld, 0.0) * 0.92;
+        c += vCol * uSunTint * cloudShade(vWorld.xz) * b * 0.43 + vCol * (uSkyAmb * 0.35 + uSunTint * 0.10 * sh) * rim + vCol * vec3(0.13, 0.13, 0.17) * uNight; // a little moonlight of their own, so that faces stay readable
+        gl_FragColor = vec4(fog(c, vWorld), 1.0);
       }`,
   });
 }

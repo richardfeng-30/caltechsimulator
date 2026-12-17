@@ -3,7 +3,7 @@
 // its own top-floor loggia, and the arched porte-cochere on the south side. Plan from OSM and aerial views, heights from photos.
 // Also exports kit(), the small set of Kaufmann parts (walls with cut openings, tiled planes, columns) olive-walk.js shares.
 
-export function kit({ THREE }, seed = 7) {
+export function kit({ THREE, leafy }, seed = 7) {
   const P = [], N = [], C = [], G = [], cache = new Map(), V2 = THREE.Vector2; let s = seed >>> 0;
   const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const lin = h => { let c = cache.get(h); if (!c) cache.set(h, c = new THREE.Color(h).toArray()); return c; };
@@ -91,20 +91,10 @@ export function kit({ THREE }, seed = 7) {
     const t = i => -Math.cos(Math.PI * i / n), a = i => Math.sin(Math.PI * i / n), p = (i, j) => [x0 + (x1 - x0) * (t(i) + 1) / 2, ys + h * Math.max(a(i), a(j)), z0 + (z1 - z0) * (t(j) + 1) / 2], d = [0, -1, 0];
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)], m = (i < n / 2) === (j < n / 2) ? 0 : 1; tri(q[m], q[m + 1], q[m + 2], col, d, .86); tri(q[m], q[m + 2], q[(m + 3) % 4], col, d, .86); } // creased along the groin
   }
-  // Clipped hedge: a box pushed in and out a little. Climbing vine: the same on a wall.
-  const GREEN = ['#4c6133', '#53693a', '#455a2f', '#5b7040'];
-  const leaf = (p, n, s) => { const a = rnd() * 6.283, q = () => (rnd() - .5) * .8, m = [n[0] + q(), n[1] + q() + .25, n[2] + q()], e = Math.abs(n[1]) > .7 ? [1, 0, 0] : [0, 1, 0], u = [m[1] * e[2] - m[2] * e[1], m[2] * e[0] - m[0] * e[2], m[0] * e[1] - m[1] * e[0]], v = [m[1] * u[2] - m[2] * u[1], m[2] * u[0] - m[0] * u[2], m[0] * u[1] - m[1] * u[0]], at = (t, r) => [0, 1, 2].map(i => p[i] + n[i] * .07 + (u[i] * Math.cos(t) + v[i] * Math.sin(t)) * r * s); tri(at(a, 1), at(a + 2.3, .6), at(a + 3.9, .6), ['#546a39', '#5f7641', '#4b6133', '#677d47'][rnd() * 4 | 0], m, .85 + rnd() * .35); };
-  function bush(x0, z0, x1, z1, y0, y1, { cell = .75, j = .12, tone = GREEN, leaves = 4, size = .2 } = {}) {
-    const nx = Math.max(1, Math.round((x1 - x0) / cell)), nz = Math.max(1, Math.round((z1 - z0) / cell)), ny = Math.max(1, Math.round((y1 - y0) / cell)), jt = new Map(), J = (a, b, c) => { const key = a + ',' + b + ',' + c; if (!jt.has(key)) jt.set(key, [0, 1, 2].map(() => (rnd() - .5) * 2 * j)); return jt.get(key); };
-    const pt = (a, b, c) => { const q = J(a, b, c), top = b === ny, e = top ? .12 : 0; return [x0 + (x1 - x0) * a / nx + q[0] + (a === 0 ? e : a === nx ? -e : 0), b ? y0 + (y1 - y0) * b / ny + q[1] : y0, z0 + (z1 - z0) * c / nz + q[2] + (c === 0 ? e : c === nz ? -e : 0)]; };
-    const q4 = (a, b, c, d, n) => quad(a, b, c, d, tone[rnd() * tone.length | 0], n, .85 + rnd() * .3);
-    for (let i = 0; i < nx; i++) { for (let b = 0; b < ny; b++) { q4(pt(i, b, 0), pt(i + 1, b, 0), pt(i + 1, b + 1, 0), pt(i, b + 1, 0), [0, 0, -1]); q4(pt(i, b, nz), pt(i + 1, b, nz), pt(i + 1, b + 1, nz), pt(i, b + 1, nz), [0, 0, 1]); } for (let c = 0; c < nz; c++) q4(pt(i, ny, c), pt(i + 1, ny, c), pt(i + 1, ny, c + 1), pt(i, ny, c + 1), [0, 1, 0]); }
-    for (let c = 0; c < nz; c++) for (let b = 0; b < ny; b++) { q4(pt(0, b, c), pt(0, b, c + 1), pt(0, b + 1, c + 1), pt(0, b + 1, c), [-1, 0, 0]); q4(pt(nx, b, c), pt(nx, b, c + 1), pt(nx, b + 1, c + 1), pt(nx, b + 1, c), [1, 0, 0]); }
-    const X = x1 - x0, Z = z1 - z0, Y = y1 - y0, at = (a, b, c, n, m) => { for (let i = m * leaves; i > rnd(); i--) leaf([a ?? x0 + rnd() * X, b ?? y0 + rnd() * Y, c ?? z0 + rnd() * Z], n, size * (.7 + rnd() * .6)); }; at(null, y1, null, [0, 1, 0], X * Z); at(null, null, z0, [0, 0, -1], X * Y); at(null, null, z1, [0, 0, 1], X * Y); at(x0, null, null, [-1, 0, 0], Z * Y); at(x1, null, null, [1, 0, 0], Z * Y);
-  }
-  function vine(f, u0, u1, y0, y1, { taper = .5, n = 150 } = {}) {
-    const ny = Math.round((y1 - y0) / 1.3), m = (u0 + u1) / 2, half = t => (u1 - u0) / 2 * (1 - taper * t * t), g = []; for (let b = 0; b <= ny; b++) { const t = b / ny; g.push([-1, 0, 1].map(i => f.at(m + i * half(t) * (.35 + rnd() * .35), y0 + (y1 - y0) * t * .95, i ? .03 : .16))); }
-    for (let b = 0; b < ny; b++) for (let i = 0; i < 2; i++) quad(g[b][i], g[b][i + 1], g[b + 1][i + 1], g[b + 1][i], GREEN[rnd() * 4 | 0], f.n, .85); for (let i = 0; i < n; i++) { const t = Math.pow(rnd(), 1.15), e = rnd() * 2 - 1; leaf(f.at(m + e * half(t) * 1.02, y0 + (y1 - y0) * t, .12 * (1 - e * e)), f.n, .17 + rnd() * .17); }
+  // Clipped hedge, and a climbing vine on a wall: both are leafy puffs, which trees.js draws.
+  const bush = (x0, z0, x1, z1, y0, y1, { tone } = {}) => leafy.box(x0, z0, x1, z1, y0, y1, tone);
+  function vine(f, u0, u1, y0, y1, { taper = .5 } = {}) {
+    const m = (u0 + u1) / 2, ny = Math.max(2, Math.round((y1 - y0) / .4)); for (let b = 0; b <= ny; b++) { const t = b / ny, half = (u1 - u0) / 2 * (1 - taper * t * t) * (.8 + rnd() * .25), nx = Math.max(1, Math.round(half / .17)); for (let i = 0; i < nx; i++) { if (t > .75 && rnd() < .2) continue; const r = .36 + rnd() * .12; leafy.puff(...f.at(m + (nx > 1 ? i / (nx - 1) * 2 - 1 : 0) * (half - .15) + (rnd() - .5) * .16, y0 + (y1 - y0) * t, -.1), r); } }
   }
   // Black iron lantern: glass that glows at night, a pointed cap. arm = the wall direction it hangs from.
   function lantern(x, y, z, s = 1, arm) { lathe([x, y, z], [x, y + 1, z], [[.1 * s, 0], [.17 * s, .44 * s]], 6, '#ffe2ab', { g: 1 }); lathe([x, y, z], [x, y + 1, z], [[.21 * s, .44 * s], [.07 * s, .62 * s], [.015, .86 * s]], 6, '#262524'); lathe([x, y, z], [x, y + 1, z], [[.02, -.12 * s], [.12 * s, 0]], 6, '#262524'); if (arm) tube([x, y - .1 * s, z], [x - arm[0], y - .34 * s, z - arm[2]], .03, .03, 4, '#262524'); }

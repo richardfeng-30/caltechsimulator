@@ -21,10 +21,7 @@ export default function build(ctx) {
   };
   const add = (g, hex, o) => { const q = paint(g, hex, o); parts.push(q); return q; };
   const tube = (a, b, r, hex, n = 5) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(); add(new THREE.CylinderGeometry(r, r, L, n, 1, true).translate(0, L / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a), hex); };
-  const bush = (x, y, z, r, h, hex, n = 8) => { const g = new THREE.SphereGeometry(1, n, 5, 0, 6.2832, 0, 2.1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .92 + .16 * Math.abs(Math.sin(p.getX(i) * 7 + p.getZ(i) * 9 + x)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); const q = add(g.scale(r, h, r).translate(x, y, z), hex), P = q.attributes.position, c = q.attributes.color; for (let i = 0; i < P.count; i++) { const f = Math.min(1, .78 + .3 * (P.getY(i) - y) / h); c.setXYZ(i, c.getX(i) * f, c.getY(i) * f, c.getZ(i) * f); }
-    const T = [], N = [], m = Math.round(18 * Math.max(1, r)); for (let i = 0; i < m; i++) { const a = i * 2.39996 + x, e = -.1 + 1.05 * (i + .5) / m, u = Math.sqrt(1 - Math.min(1, e * e)), k = [Math.cos(a) * u, e, Math.sin(a) * u], t = [-Math.sin(a), Math.cos(a)], b = [x + k[0] * r, y + e * h, z + k[2] * r], w = .08 + rnd() * .04, l = .08 + rnd() * .07; // sprigs to break the outline
-      T.push(b[0] - t[0] * w, b[1] - .04, b[2] - t[1] * w, b[0] + k[0] * l * .7, b[1] + l * .75, b[2] + k[2] * l * .7, b[0] + t[0] * w, b[1] - .04, b[2] + t[1] * w); for (let j = 0; j < 3; j++) N.push(k[0] * .8, k[1] * .7 + .45, k[2] * .8); }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); add(sg, hex); };
+  const bush = (x, y, z, r, h, hex) => ctx.leafy.puff(x, y + h * .35, z, r * .95, h * .85, hex);
   const solids = [], lamps = [], rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], solid = (ring, base, top) => solids.push({ rings: [ring], base, top });
 
   // ---- levels and plan

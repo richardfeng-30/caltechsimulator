@@ -8,7 +8,9 @@ export default function build(ctx) { ...; return object3D; }   // world metres: 
 ```
 
 `ctx`: `THREE, data, records, byId (Map id -> record), building (the record it replaces), heightAt(x, z), palette,
-paint, mergeGeometries, area, inside(rings, x, z), closest, material, water, casts`.
+paint, mergeGeometries, area, inside(rings, x, z), closest, material, water, casts, leafy`.
+`leafy` plants greenery in the same painted style as the trees: `puff(x, y, z, r, h, c)` for a bush,
+`row(a, b, w, y0, y1, c)` for a hedge between two points, `box(x0, z0, x1, z1, y0, y1, c)` for a clipped bed.
 A record is `{ id, name, rings: [[[x, z], ...], ...holes], base (pad height), top, h, box: [x0, z0, x1, z1], cx, cz }`.
 
 - Colour every part with `paint(geometry, '#hex', { glow })` and merge them all into ONE geometry drawn with

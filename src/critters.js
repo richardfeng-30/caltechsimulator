@@ -613,7 +613,7 @@ const LINES = [
   "Honor code says I cannot discuss it.",
   "I came for physics. I stayed for the cookies.",
   "Just one more office hour.",
-  "Nice hoodie.",
+  "Nice jacket.",
   "I'm p/fing that s***.",
 ];
 export function createStudents(scene, data, heightAt, floorAt, n, fx) {

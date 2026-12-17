@@ -13,7 +13,7 @@ const GLYPH = { // strokes in a unit cell
   R: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, .5], [1, .5, 0, .5], [.45, .5, 1, 0]], S: [[1, 1, 0, 1], [0, 1, 0, .5], [0, .5, 1, .5], [1, .5, 1, 0], [1, 0, 0, 0]], Y: [[0, 1, .5, .5], [1, 1, .5, .5], [.5, .5, .5, 0]],
 };
 
-export default function build({ THREE, building: b, heightAt, paint, mergeGeometries, material }) {
+export default function build({ THREE, building: b, heightAt, paint, mergeGeometries, material, leafy }) {
   const geos = [], solids = [], lamps = [];
   let seed = 43; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const add = (g, c, glow = 0) => geos.push(paint(g, c, { glow }));
@@ -108,7 +108,7 @@ export default function build({ THREE, building: b, heightAt, paint, mergeGeomet
   const tx = 7.4; box(tx, lo, M0 + .1, 15, F, M1 - .1, C.brick); for (let i = 0; i < 4; i++) box(tx - (i + 1) * .38, lo, M0 + .5, tx - i * .38, F - (i + 1) * .155 + .02, M1 - .5, i % 2 ? '#d8cab0' : C.cap); solid(tx - .76, M0 + .5, tx, M1 - .5, lo, F - .3); solid(tx, M0 + .1, 15, M1 - .1, lo, F);
   for (const z of [47.5, 52.2]) { box(8.9, F, z - .5, 10, F + 1.15, z + .5, C.stone); box(8.8, F + 1.15, z - .6, 10.1, F + 1.32, z + .6, C.cap); box(8.86, F + .5, z - .52, 10.04, F + .54, z + .52, C.line); lantern(9.45, F + .55, z + (z < 50 ? .48 : -.48), .3, .06); solid(8.9, z - .5, 10, z + .5, lo, F + 1.32); lamps.push({ x: 9.2, y: F + 1.6, z }); }
   for (const z of [M0 + .55, 49, 50.7, M1 - .55]) { const pts = [[tx + .9, F + .92], [tx, F + .92], [tx - 1.6, gW + .92]]; for (let i = 0; i < 2; i++) { const [p, q] = [pts[i], pts[i + 1]]; for (const o of [[0, .03, 0], [0, 0, .03]]) poly([[p[0], p[1] - o[1], z - o[2]], [q[0], q[1] - o[1], z - o[2]], [q[0], q[1] + o[1], z + o[2]], [p[0], p[1] + o[1], z + o[2]]], C.rail); } for (const [x, y] of pts) box(x - .025, y - 1.1, z - .025, x + .025, y, z + .025, C.rail); }
-  const hedge = (x0, z0, x1, z1, h) => { const y0 = Math.min(heightAt(x0, z0), heightAt(x1, z1)) - .2, n = Math.round((z1 - z0) / .9), g = new THREE.BoxGeometry(x1 - x0, h + .2, z1 - z0, 2, 2, n), p = g.attributes.position, m = {}; for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`, j = m[k] ??= [rnd() - .5, rnd() - .5, rnd() - .5]; p.setXYZ(i, p.getX(i) + j[0] * .16, p.getY(i) + j[1] * .14, p.getZ(i) + j[2] * .2); } g.translate((x0 + x1) / 2, y0 + (h + .2) / 2, (z0 + z1) / 2); const q = g.toNonIndexed(); q.computeVertexNormals(); add(q, C.hedge); solid(x0, z0, x1, z1, y0, y0 + h + .35); };
+  const hedge = (x0, z0, x1, z1, h) => { const y0 = Math.min(heightAt(x0, z0), heightAt(x1, z1)) - .2; leafy.box(x0, z0, x1, z1, y0, y0 + h + .2, C.hedge); solid(x0, z0, x1, z1, y0, y0 + h + .35); };
   for (const [z0, z1] of [[29.2, M0 - .5], [M1 + .6, 70.6]]) { box(8.75, lo, z0, 9, gW + .42, z1, C.ledge); flat(9, z0, X0, z1, gW + .34, '#7a5a40'); hedge(9.1, z0 + .1, 10, z1 - .1, 1.15); hedge(7.5, z0 + .3, 8.3, z1 - .8, .75); solid(8.75, z0, X0, z1, lo, gW + .42); }
 
   // ---- east centre: three bays of windows over three French doors on a terrace

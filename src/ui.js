@@ -465,8 +465,8 @@ export function createUI({ audio, touch }) {
           1,
         ),
         S("hair", "Hair colour"),
-        S("top", "Hoodie"),
-        S("bottom", "Shorts"),
+        S("top", "Jacket"),
+        S("bottom", "Trousers"),
       ],
       { cls: "side", close: back },
     );
