@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#ff6c0c"/>
+  <!-- Beckman Auditorium from the lawn: finial, low cone, sweeping brim, flared columns, terrace -->
+  <g fill="#fff" transform="translate(3.2 2.6) scale(.9)">
+    <circle cx="32" cy="12" r="2.4"/>
+    <rect x="30.9" y="12" width="2.2" height="7"/>
+    <path d="M11 26.3Q32 21.9 53 26.3L32 16.6z"/>
+    <path d="M2.4 30.6Q32 20.4 61.6 30.6V33Q32 26 2.4 33z" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
+    <path fill-rule="evenodd" d="M8.4 31Q32 25.5 55.6 31V53H8.4zM27.8 53V37.6a4.2 5.2 0 0 1 8.4 0V53zM18.2 53V38.2a3.5 4.8 0 0 1 7 0V53zM38.8 53V38.2a3.5 4.8 0 0 1 7 0V53zM11 53V39a2.3 4 0 0 1 4.6 0V53zM48.4 53V39a2.3 4 0 0 1 4.6 0V53z"/>
+    <rect x="4.6" y="52.2" width="54.8" height="3.4" rx="1"/>
+  </g>
+</svg>
