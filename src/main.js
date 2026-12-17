@@ -42,7 +42,7 @@ async function main() {
   for (const s of land.solids.slice(n0)) { const x = s.rings[0].map(p => p[0]), z = s.rings[0].map(p => p[1]), b = [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; Object.assign(s, { box: b, pitch: 0, solid: true }); buildings.grid.add(s, ...b); }
   loading.trees(trees.pts); await loading.step('animals');
   const sky = createSky(scene), shadows = createShadows(renderer, scene, phone ? 1024 : 2048), env = sky.env;
-  env.hour = store('hour', 16.9); if (!store('clock', 1)) env.rate = 0;
+  env.hour = Math.random() * 24; /* a different time of day on every visit */ if (!store('clock', 1)) env.rate = 0;
 
   // ---- the player
   const look = { ...DEFAULT_LOOK, ...store('look', {}) }; for (const k in look) if (!(look[k] < (LOOKS[k]?.length ?? 0))) look[k] = DEFAULT_LOOK[k]; const character = createCharacter(look), S = land.spots; let game;
@@ -94,7 +94,7 @@ async function main() {
   const places = listPlaces({ data, records: buildings.records, spots: PLACES, isFree, lim: 700 });
   const travel = to => ui.fade(() => { const s = to.spot || to.go?.() || to; if (player.state.mode === 'fly') player.setMode('walk'); const [a, b] = free(...(s === S.pond || s === S.cannon ? [s.x - 6, s.z + 3] : [s.x, s.z])); player.go(a, b); bound = to.name || ''; placeT = 0; if (s === S.cannon || s === S.pond) player.look(Math.atan2(-(s.x - a), -(s.z - b)), -.15); else if (s.yaw !== undefined) player.look(s.yaw, s.pitch ?? -.08); ui.close(); input.lock(); });
   const showMap = () => ui.showMap(PLACES, places, player.pos, player.state.yaw, travel);
-  $('#b-menu').onclick = pause; $('#mini').onclick = showMap; ui.onSheet = o => { if (o) acted(); input.enabled = mode === 'play' && !o; input.clear(); $('#hud').classList.toggle('off', o && !sheetSide()); }; const sheetSide = () => false; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !ui.isOpen && document.hasFocus() && !isTouch) pause(); });
+  $('#b-menu').onclick = pause; $('#mini').onclick = showMap; ui.onSheet = o => { if (o) acted(); input.enabled = mode === 'play' && !o; input.clear(); $('#hud').classList.toggle('off', o && !$('#sheet').classList.contains('menu')); }; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !ui.isOpen && document.hasFocus() && !isTouch) pause(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && mode === 'play' && !document.pointerLockElement) ui.isOpen ? ui.close() : pause(); else if (e.code === 'Escape' && ui.isOpen) ui.close(); else if (ui.isOpen && mode === 'play' && (e.code === 'KeyJ' || e.code === 'KeyM') && !e.repeat) ui.close(); });
   document.querySelectorAll('#touch button').forEach(b => { b.onpointerdown = e => { e.preventDefault(); acted(); b.setPointerCapture?.(e.pointerId); if (b.dataset.tap) input.press(b.dataset.tap); if (b.dataset.hold) input.held[b.dataset.hold] = true; }; b.onpointerup = b.onpointercancel = () => { if (b.dataset.hold) input.held[b.dataset.hold] = false; }; });
   document.addEventListener('visibilitychange', () => audio.suspend(document.hidden));

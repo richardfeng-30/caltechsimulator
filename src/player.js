@@ -17,7 +17,7 @@ export const MODES = {
 
 export function createPlayer({ camera, input, heightAt, buildings, character, scene, fx, on }) {
   const pos = new THREE.Vector3(), vel = new THREE.Vector3(), rig = character.rig, bike = createBike(), scooter = createScooter(); scene.add(rig, bike.group, scooter.group); bike.group.visible = scooter.group.visible = false;
-  const st = { mode: 'walk', last: 'walk', yaw: 0, camYaw: 0, camPitch: -.1, ground: true, phase: 0, dist: 4, zoom: 1, lean: 0, speed: 0, airT: 0, fuel: 1, shake: 0, boost: 1, carry: false, throw_: 0, wave: 0, frozen: false, peak: 0, floorY: 0, look: 0, steer: 0, hid: 0 };
+  const st = { mode: 'walk', last: 'walk', yaw: 0, camYaw: 0, camPitch: -.1, ground: true, phase: 0, dist: 4, zoom: 1, lean: 0, speed: 0, airT: 0, fuel: 1, shake: 0, boost: 1, carry: false, throw_: 0, wave: 0, frozen: false, peak: 0, floorY: 0, look: 0, steer: 0, hid: 0, brake: false, back: false };
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), want = new THREE.Vector3(), tmp = new THREE.Vector3(), pivot = new THREE.Vector3(), eye = new THREE.Vector3(), cam = new THREE.Vector3();
   const floorAt = (x, z, y) => { let f = heightAt(x, z); for (const b of buildings.grid.at(x, z)) { if (!inside(b.rings, x, z)) continue; const t = roofAt(b, x, z); if (t > f && (t <= y + STEP || (!b.solid && y > b.top - .6))) f = t; } return f; };
   function collide() {
@@ -35,7 +35,7 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
   const solid = (x, y, z) => { if (y < heightAt(x, z) + .22) return true; for (const b of buildings.grid.at(x, z)) if ((b.solid ? y < b.top + .12 && y > b.base : y < b.top + .9 && y < roofAt(b, x, z) + .25) && (!b.solid || b.top - b.base > 1.2) && inside(b.rings, x, z)) return true; return false; };
   function setMode(m) {
     if (m === st.mode) return; if (st.carry && (m === 'bike' || m === 'scooter')) return on.say?.('Both hands are on the pumpkin'); const was = st.mode; st.mode = m; if (m !== 'fly') st.last = m; bike.group.visible = m === 'bike'; scooter.group.visible = m === 'scooter'; st.phase = 0;
-    if (m === 'fly') { st.ground = false; st.airT = 0; on.ignite?.(); if (vel.y < 2) vel.y = Math.max(vel.y, 0) + 3.2; } else if (was === 'fly') on.cut?.(); on.mode?.(m);
+    if (m === 'fly') { st.ground = false; st.airT = 0; on.ignite?.(); if (vel.y < 2) vel.y = Math.max(vel.y, 0) + 3.2; } else if (was === 'fly') on.cut?.(); if (m === 'bike') on.bell?.(); on.mode?.(m);
   }
   function jet(dt, thrust) { // flame and smoke from both nozzles
     for (const s of [-1, 1]) { tmp.set(s * .1, .05, .245).applyMatrix4(character.torso.matrixWorld); const d = { x: -vel.x * .12, y: -3.4 - thrust * 2.5, z: -vel.z * .12 };
@@ -48,14 +48,17 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
     for (const m of ['walk', 'skip', 'bike', 'scooter']) if (input.hit(m) && free) setMode(m === st.mode ? 'walk' : m);
     if (input.hit('fly') && free) setMode(st.mode === 'fly' ? (st.last === 'fly' ? 'walk' : st.last) : 'fly'); if (input.hit('wave')) { st.wave = 1.6; on.wave?.(); } if (input.hit('bell') && (st.mode === 'bike' || st.mode === 'scooter')) on.bell?.();
     const jump = input.hit('jump') && free; fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
-    const ix = free ? input.x : 0, iy = free ? input.y : 0, mag = Math.hypot(ix, iy), fly = st.mode === 'fly', wheels = st.mode === 'bike' || st.mode === 'scooter', top = (input.run ? M.f : M.v) * st.boost; let thrust = 0;
+    const ix = free ? input.x : 0, iy = free ? input.y : 0, mag = Math.hypot(ix, iy), fly = st.mode === 'fly', wheels = st.mode === 'bike' || st.mode === 'scooter', top = (input.run ? M.f : M.v) * st.boost; let thrust = 0, roll = false;
     if (fly) {
       want.copy(fwd).multiplyScalar(iy * Math.cos(st.camPitch)).addScaledVector(right, ix); want.y = iy * Math.sin(st.camPitch) + (free && input.up ? .85 : 0) - (free && input.down ? .85 : 0); thrust = Math.min(1, want.length()) * (input.run ? 1 : .55);
       want.multiplyScalar(top); vel.lerp(want, 1 - Math.exp(-dt * (mag > .05 || input.up || input.down ? 2.1 : 1.5))); if (pos.y > 260) vel.y = Math.min(vel.y, 0);
       if (mag > .1) turn(Math.atan2(-vel.x, -vel.z), dt * M.t); jet(dt, thrust);
     } else if (wheels) { // steer: a vehicle only goes where it points
-      const s0 = -vel.x * Math.sin(st.yaw) - vel.z * Math.cos(st.yaw); let s = s0; const target = mag * top, aim = mag > .08 ? Math.atan2(-(fwd.x * iy + right.x * ix), -(fwd.z * iy + right.z * ix)) : st.yaw, d = wrap(aim - st.yaw); const k = Math.max(0, Math.cos(d));
-      if (st.ground) { s += THREE.MathUtils.clamp(target * (.25 + .75 * k) - s, -M.a * 1.9 * dt, M.a * dt); const rate = M.t * (1 - .45 * Math.min(1, s / M.f)); st.yaw = wrap(st.yaw + THREE.MathUtils.clamp(d * 4, -rate, rate) * dt); st.steer += (THREE.MathUtils.clamp(d, -.55, .55) - st.steer) * Math.min(1, dt * 8); vel.x = -Math.sin(st.yaw) * s; vel.z = -Math.cos(st.yaw) * s; }
+      const s0 = -vel.x * Math.sin(st.yaw) - vel.z * Math.cos(st.yaw); let s = s0; const target = mag * top, aim = mag > .08 ? Math.atan2(-(fwd.x * iy + right.x * ix), -(fwd.z * iy + right.z * ix)) : st.yaw; let d = wrap(aim - st.yaw); const k = Math.max(0, Math.cos(d));
+      // a bike rolls on by itself, easing down from a sprint to cruising speed, until S brakes or something is in the way. S turns round only once stopped and pressed again
+      const bk = st.mode === 'bike', back = iy < -.5 && Math.abs(ix) < .35; st.brake = bk && back && (st.brake || !st.back && s > .6 && Math.abs(d) > 2); st.back = back; roll = bk && free && mag <= .08 && s > .6 && st.speed > .3;
+      if (st.brake) { s = Math.max(0, s - (st.ground ? M.a * 1.5 * dt : 0)); d = 0; } else if (roll) { if (st.ground) s = Math.max(Math.min(s, M.v * st.boost), s - 1.6 * dt); }
+      if (st.ground) { if (!st.brake && !roll) s += THREE.MathUtils.clamp(target * (.25 + .75 * k) - s, -M.a * 1.9 * dt, M.a * dt); const rate = M.t * (1 - .45 * Math.min(1, s / M.f)); st.yaw = wrap(st.yaw + THREE.MathUtils.clamp(d * 4, -rate, rate) * dt); st.steer += (THREE.MathUtils.clamp(d, -.55, .55) - st.steer) * Math.min(1, dt * 8); vel.x = -Math.sin(st.yaw) * s; vel.z = -Math.cos(st.yaw) * s; }
     } else {
       want.copy(fwd).multiplyScalar(iy).addScaledVector(right, ix).multiplyScalar(top); const a = st.ground ? M.a : 7, dx = want.x - vel.x, dz = want.z - vel.z, l = Math.hypot(dx, dz), m = Math.min(l, (mag < .05 && st.ground ? a * 1.4 : a) * dt * (1 + l * .12)); if (l > 1e-4) { vel.x += dx / l * m; vel.z += dz / l * m; } if (mag > .08) turn(Math.atan2(-want.x, -want.z), dt * M.t);
     }
@@ -68,7 +71,7 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
       else if (st.ground) { if (pos.y - f < STEP && vel.y <= 0) pos.y = f; else { st.ground = false; st.airT = 0; } } }
     if (!st.ground) st.airT += dt; st.floorY = f; const lim = 705; pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim); pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim); if (bump && wheels && st.speed > 7) { vel.multiplyScalar(.4); st.shake = .25; on.bump?.(); }
     const moved = Math.hypot(pos.x - x0, pos.z - z0); st.speed = moved / dt; const run = THREE.MathUtils.clamp((st.speed - M.v * 1.1) / (M.f - M.v * 1.1), 0, 1), before = st.phase;
-    if (st.ground || wheels) { st.phase = (st.phase + moved / (M.c[0] + (M.c[1] - M.c[0]) * run)) % 1; if (st.ground && !wheels && moved > .001 && (Math.floor(before * 2) !== Math.floor(st.phase * 2))) on.step?.(st.mode, run); }
+    if ((st.ground || wheels) && !roll && !st.brake) { st.phase = (st.phase + moved / (M.c[0] + (M.c[1] - M.c[0]) * run)) % 1; if (st.ground && !wheels && moved > .001 && (Math.floor(before * 2) !== Math.floor(st.phase * 2))) on.step?.(st.mode, run); }
     const yawRate = wrap(st.yaw - (st.py ?? st.yaw)) / dt; st.py = st.yaw; st.lean += (THREE.MathUtils.clamp(yawRate * .22, -1, 1) * Math.min(1, st.speed / 5) - st.lean) * Math.min(1, dt * 7); st.wave = Math.max(0, st.wave - dt);
     // the body
     const v = st.mode === 'bike' ? bike : st.mode === 'scooter' ? scooter : null; rig.position.copy(pos); rig.rotation.set(0, st.yaw, 0);

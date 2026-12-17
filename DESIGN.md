@@ -13,7 +13,7 @@ An unofficial, walkable Caltech.
 
 ## Reading of the look
 - **Light:** low warm sun, long soft shadows, cool sky fill, haze, gentle bloom and sun shafts. The game opens at
-  golden hour. A full day passes in 24 minutes.
+  a random time of day. A full day passes in 24 minutes.
 - **Colour:** real Caltech materials pushed a little warmer and more saturated than photos. Shade keeps its hue.
 - **Nostalgia:** film-like curve with lifted warm blacks, light vignette, fine grain, soft generative piano.
 - **Weather:** clear, scattered cloud, marine layer, rain, thunderstorm, Santa Ana wind. All are real Pasadena weather.

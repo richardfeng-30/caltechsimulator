@@ -140,7 +140,8 @@ export function createUI({ audio, touch }) {
     }
   };
 
-  const bar = $("#modes");
+  const bar = $("#modes"),
+    modeName = el("b"); // what you are using now, at the end of the bar
   ui.modes = (cb) => {
     for (const [m, n, k] of [
       ["walk", "Walk", 1],
@@ -161,17 +162,20 @@ export function createUI({ audio, touch }) {
       b.dataset.m = m;
       bar.append(b);
     }
+    bar.append(modeName);
     ui.mode("walk");
   };
   ui.mode = (m) => {
-    for (const b of bar.children)
+    for (const b of bar.querySelectorAll("button")) {
       b.setAttribute("aria-pressed", b.dataset.m === m);
+      if (b.dataset.m === m) modeName.textContent = b.title;
+    }
     const j = $("#touch .big");
     j.textContent = m === "fly" ? "Up" : "Jump";
     $("#touch [data-hold=down]").hidden = m !== "fly";
   };
   ui.clock = (h, w) => {
-    const m = Math.floor((h * 60) / 10) * 10,
+    const m = Math.floor(h * 60),
       H = Math.floor(m / 60) % 24;
     $("#clock").textContent =
       `${((H + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${H < 12 ? "am" : "pm"}`;
@@ -186,7 +190,7 @@ export function createUI({ audio, touch }) {
   };
 
   // ---- sheets
-  ui.open = (title, nodes, { cls = "", close, tool } = {}) => {
+  ui.open = (title, nodes, { cls = "", close, tool, x = !!tool } = {}) => {
     if (onClose) {
       const c = onClose;
       onClose = null;
@@ -196,11 +200,11 @@ export function createUI({ audio, touch }) {
     $("#sheet header .find")?.remove();
     const shutter = $("#close");
     if (tool) shutter.before(tool);
-    shutter.classList.toggle("x", !!tool);
-    shutter.innerHTML = tool
+    shutter.classList.toggle("x", x);
+    shutter.innerHTML = x
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
       : "Done";
-    shutter.setAttribute("aria-label", tool ? "Close map" : "Done");
+    shutter.setAttribute("aria-label", x ? `Close ${title}` : "Done");
     body.replaceChildren(...[nodes].flat());
     sheet.className = cls;
     sheet.hidden = false;
@@ -306,6 +310,7 @@ export function createUI({ audio, touch }) {
           ["E", "Do the thing on screen"],
           ["Q", "Wave"],
           ["R", "Ring the bell"],
+          ["S", "Brake on the bike, which rolls on by itself"],
           ["J", "Journal"],
           ["M", "Map"],
           ["Esc", "Menu"],
@@ -488,13 +493,9 @@ export function createUI({ audio, touch }) {
             },
           }),
         ),
-        el("p", {
-          className: "fine",
-          innerHTML: document.querySelector("#loading .fine").innerHTML,
-        }),
       ),
-      {},
-    );
+      { cls: "menu", x: true },
+    ); // hangs under the Menu button, with the campus and the HUD still in view
 
   // ---- the map: painted once from the ground texture and the footprints
   const map = el("canvas", {
@@ -599,7 +600,7 @@ export function createUI({ audio, touch }) {
       c.width,
       c.height,
     );
-    x.font = `600 ${fs}px Rubik, sans-serif`;
+    x.font = `600 ${fs}px Inter, sans-serif`;
     x.textAlign = "center";
     x.lineJoin = "round";
     const BRIEF = { "Red Door Cafe": "Red Door", "Fairchild Library": "Fairchild" }, // shorter still on a phone

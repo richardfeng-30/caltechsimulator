@@ -22,6 +22,7 @@ Then open http://localhost:5390. There is no build step and nothing to install. 
 | F | Rocket boosters on or off. Space climbs, C sinks |
 | E | Do the thing on screen |
 | Q, R | Wave, ring the bell |
+| S | Brake on the bike, which rolls on by itself |
 | J, M, Esc | Journal, map (search for a place or click anywhere to go there), menu |
 
 On a phone: left thumb moves, right thumb looks, buttons do the rest.
@@ -72,6 +73,5 @@ dumpsters) is invented along the real service road.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL.
 - Terrain: USGS 3D Elevation Program (public domain).
 - [three.js](https://threejs.org) r170, MIT (`vendor/three/LICENSE`).
-- [Rubik](https://fonts.google.com/specimen/Rubik) and [Inter](https://github.com/rsms/inter), SIL Open Font License
-  (`vendor/fonts/LICENSE`).
+- [Inter](https://fonts.google.com/specimen/Inter), loaded from Google Fonts, SIL Open Font License.
 - Started from the campus toolkit, MIT (`LICENSE`).
