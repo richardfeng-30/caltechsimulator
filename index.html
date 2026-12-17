@@ -1,63 +1,186 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Caltech Simulator</title>
-<meta name="description" content="An unofficial, walkable Caltech in the browser.">
-<meta name="theme-color" content="#1f2021">
-<link rel="preload" href="vendor/fonts/rubik-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
-<link rel="stylesheet" href="src/style.css">
-<style>/* painted before anything loads */ html,body{margin:0;height:100%;background:#1f2021;overflow:hidden}#loading{position:fixed;inset:0;background:#1f2021}</style>
-</head>
-<body>
-<canvas id="view" tabindex="0" aria-label="Campus view"></canvas>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <title>Caltech Simulator</title>
+    <meta
+      name="description"
+      content="An unofficial, walkable Caltech in the browser."
+    />
+    <meta name="theme-color" content="#1f2021" />
+    <link
+      rel="preload"
+      href="vendor/fonts/rubik-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.min.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="src/style.css" />
+    <style>
+      /* painted before anything loads */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1f2021;
+        overflow: hidden;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        background: #1f2021;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" tabindex="0" aria-label="Campus view"></canvas>
 
-<div id="hud" hidden>
-  <div id="sky-chip" class="chip"><span id="clock">5:00</span><span id="weather" class="dim">Clear</span></div>
-  <button id="b-menu" class="chip btn" aria-label="Menu">Menu</button>
-  <div id="timer" class="chip" hidden></div>
-  <div id="banner" aria-live="polite"></div>
-  <div id="say" hidden></div>
-  <div id="toast" class="paper" aria-live="polite"><b></b><span></span></div>
-  <div id="hint" class="chip" hidden>Click to look around</div>
-  <button id="prompt" hidden><kbd>E</kbd><span></span></button>
-  <div id="modes" role="toolbar" aria-label="Ways to get around"></div>
-  <button id="mini" aria-label="Open map"><canvas width="264" height="264"></canvas></button>
-  <div id="place"></div>
-  <div id="stick" hidden><i></i></div>
-  <div id="touch" hidden><button data-hold="down">Down</button><button data-tap="jump" data-hold="jump" class="big">Jump</button></div>
-</div>
+    <div id="hud" hidden>
+      <div id="sky-chip" class="chip">
+        <span id="clock">5:00</span><span id="weather" class="dim">Clear</span>
+      </div>
+      <button id="b-menu" class="chip btn" aria-label="Menu">Menu</button>
+      <div id="timer" class="chip" hidden></div>
+      <div id="banner" aria-live="polite"></div>
+      <div id="say" hidden></div>
+      <div id="toast" class="paper" aria-live="polite">
+        <b></b><span></span>
+      </div>
+      <div id="hint" class="chip" hidden>Click to look around</div>
+      <button id="prompt" hidden><kbd>E</kbd><span></span></button>
+      <div id="modes" role="toolbar" aria-label="Ways to get around"></div>
+      <button id="mini" aria-label="Open map">
+        <canvas width="264" height="264"></canvas>
+      </button>
+      <div id="place"></div>
+      <div id="stick" hidden><i></i></div>
+      <div id="touch" hidden>
+        <button data-hold="down">Down</button
+        ><button data-tap="jump" data-hold="jump" class="big">Jump</button>
+      </div>
+    </div>
 
-<div id="loading">
-  <section class="card">
-    <h1>Caltech Simulator</h1>
-    <ol id="steps">
-      <li data-s="map" class="now"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg></i><span>Reading the campus map</span><small id="mb"></small></li>
-      <li data-s="buildings"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 21V9.5L12 4l7.5 5.5V21M2.5 21h19M9.5 21v-6h5v6"/></svg></i><span>Raising the buildings</span></li>
-      <li data-s="landmarks"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5S5 15 5 9.8a7 7 0 0 1 14 0c0 5.2-7 11.7-7 11.7z"/><circle cx="12" cy="9.8" r="2.4"/></svg></i><span>Placing the landmarks</span></li>
-      <li data-s="ground"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.5V3M11 4.5h6.5L20 7l-2.5 2.5H11M11 11.5H6.5L4 14l2.5 2.5H11M7.5 21.5h7"/></svg></i><span>Laying out walks and lawns</span></li>
-      <li data-s="trees"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5V16M12 2.5 6.8 9.5h2.4L5 16h14l-4.2-6.5h2.4z"/></svg></i><span>Planting the trees</span></li>
-      <li data-s="animals"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.8" cy="11" r="1.5"/><circle cx="9.6" cy="6.6" r="1.6"/><circle cx="14.4" cy="6.6" r="1.6"/><circle cx="18.2" cy="11" r="1.5"/><path d="M12 11.8c-2.5 0-4.8 2.7-4.8 5 0 1.6 1.2 2.4 2.4 2.4 1 0 1.5-.5 2.4-.5s1.4.5 2.4.5c1.2 0 2.4-.8 2.4-2.4 0-2.3-2.3-5-4.8-5z"/></svg></i><span>Waking the squirrels</span></li>
-      <li data-s="frame"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8H7.5L9 5.5h6L16.5 8h4v11.5h-17z"/><circle cx="12" cy="13.4" r="3.3"/></svg></i><span>Preparing the first frame</span></li>
-    </ol>
-    <p id="status" role="status"></p>
-    <button id="retry" hidden>Retry</button>
-    <p class="fine">An unofficial fan project, not affiliated with Caltech. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Terrain: USGS 3DEP.</p>
-  </section>
-</div>
+    <div id="loading">
+      <section class="card">
+        <h1>Caltech Simulator</h1>
+        <ol id="steps">
+          <li data-s="map" class="now">
+            <i
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"
+                /></svg></i
+            ><span>Reading the campus map</span><small id="mb"></small>
+          </li>
+          <li data-s="buildings">
+            <i
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M4.5 21V9.5L12 4l7.5 5.5V21M2.5 21h19M9.5 21v-6h5v6"
+                /></svg></i
+            ><span>Raising the buildings</span>
+          </li>
+          <li data-s="landmarks">
+            <i
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 21.5S5 15 5 9.8a7 7 0 0 1 14 0c0 5.2-7 11.7-7 11.7z"
+                />
+                <circle cx="12" cy="9.8" r="2.4" /></svg></i
+            ><span>Placing the landmarks</span>
+          </li>
+          <li data-s="ground">
+            <i
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M11 21.5V3M11 4.5h6.5L20 7l-2.5 2.5H11M11 11.5H6.5L4 14l2.5 2.5H11M7.5 21.5h7"
+                /></svg></i
+            ><span>Laying out walks and lawns</span>
+          </li>
+          <li data-s="trees">
+            <i
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 21.5V16M12 2.5 6.8 9.5h2.4L5 16h14l-4.2-6.5h2.4z"
+                /></svg></i
+            ><span>Planting the trees</span>
+          </li>
+          <li data-s="animals">
+            <i
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="5.8" cy="11" r="1.5" />
+                <circle cx="9.6" cy="6.6" r="1.6" />
+                <circle cx="14.4" cy="6.6" r="1.6" />
+                <circle cx="18.2" cy="11" r="1.5" />
+                <path
+                  d="M12 11.8c-2.5 0-4.8 2.7-4.8 5 0 1.6 1.2 2.4 2.4 2.4 1 0 1.5-.5 2.4-.5s1.4.5 2.4.5c1.2 0 2.4-.8 2.4-2.4 0-2.3-2.3-5-4.8-5z"
+                /></svg></i
+            ><span>Waking the squirrels</span>
+          </li>
+          <li data-s="frame">
+            <i
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.5 8H7.5L9 5.5h6L16.5 8h4v11.5h-17z" />
+                <circle cx="12" cy="13.4" r="3.3" /></svg></i
+            ><span>Preparing the first frame</span>
+          </li>
+        </ol>
+        <p id="status" role="status"></p>
+        <button id="retry" hidden>Retry</button>
+        <p class="fine">
+          Created by
+          <a href="https://richardfeng.me" target="_blank">Richard Feng</a>. Not
+          affiliated with Caltech. Map ©
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener"
+            >OpenStreetMap contributors</a
+          >. Terrain: USGS 3DEP.
+        </p>
+      </section>
+    </div>
 
-<div id="sheet" hidden><div class="paper" role="dialog" aria-modal="true"><header><h2></h2><button id="close">Done</button></header><div id="body"></div></div></div>
-<div id="fade"></div>
-<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
-<script>
-  function noStart() { // a source file did not arrive, so none of the code that reports errors is running
-    document.getElementById('status').textContent = 'Could not load the campus. Check your connection, then press Retry.';
-    document.getElementById('loading').classList.add('failed');
-    const retry = document.getElementById('retry'); retry.onclick = () => location.reload(); retry.hidden = false;
-  }
-</script>
-<script type="module" src="src/main.js" onerror="noStart()"></script>
-</body>
+    <div id="sheet" hidden>
+      <div class="paper" role="dialog" aria-modal="true">
+        <header>
+          <h2></h2>
+          <button id="close">Done</button>
+        </header>
+        <div id="body"></div>
+      </div>
+    </div>
+    <div id="fade"></div>
+    <a
+      id="credit"
+      href="https://www.openstreetmap.org/copyright"
+      target="_blank"
+      rel="noopener"
+      >© OpenStreetMap contributors</a
+    >
+    <script>
+      function noStart() {
+        // a source file did not arrive, so none of the code that reports errors is running
+        document.getElementById("status").textContent =
+          "Could not load the campus. Check your connection, then press Retry.";
+        document.getElementById("loading").classList.add("failed");
+        const retry = document.getElementById("retry");
+        retry.onclick = () => location.reload();
+        retry.hidden = false;
+      }
+    </script>
+    <script type="module" src="src/main.js" onerror="noStart()"></script>
+  </body>
 </html>

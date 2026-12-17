@@ -58,7 +58,7 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 
 ## Accuracy
 
-Streets, paths, footprints and terrain come from real data. The landmarks, shown in orange on the map, were modelled
+Streets, paths, footprints and terrain come from real data. The landmarks listed in `src/landmarks/` were modelled
 by hand from photographs; backs and courtyards that no photo shows are guesses. Other buildings have generic facades.
 Building heights are partly estimated, many trees are scattered by rule, and the clutter in Murder Alley (pipes, tanks,
 dumpsters) is invented along the real service road.
