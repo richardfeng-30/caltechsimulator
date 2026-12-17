@@ -8,7 +8,7 @@ export default function build(ctx) { ...; return object3D; }   // world metres: 
 ```
 
 `ctx`: `THREE, data, records, byId (Map id -> record), building (the record it replaces), heightAt(x, z), palette,
-paint, mergeGeometries, area, inside(rings, x, z), closest, material, water, casts, leafy`.
+paint, mergeGeometries, area, inside(rings, x, z), closest, material, water, body, spray, landing, tiles, casts, leafy`.
 `leafy` plants greenery in the same painted style as the trees: `puff(x, y, z, r, h, c)` for a bush,
 `row(a, b, w, y0, y1, c)` for a hedge between two points, `box(x0, z0, x1, z1, y0, y1, c)` for a clipped bed.
 A record is `{ id, name, rings: [[[x, z], ...], ...holes], base (pad height), top, h, box: [x0, z0, x1, z1], cx, cz }`.
@@ -17,7 +17,11 @@ A record is `{ id, name, rings: [[[x, z], ...], ...holes], base (pad height), to
   `material`. `paint` also makes the geometry non-indexed and drops uv, so anything painted merges with anything else.
   `glow: 0..1` makes a part shine warm at night: use it for window panes and lamps. Call `computeVertexNormals()`
   only if you changed vertices; BoxGeometry etc. already have good normals.
-- Water surfaces: a separate flat mesh with `water` as its material (set a y a few cm above what is under it).
+- Water surfaces: a separate flat mesh with `water` as its material (set a y a few cm above what is under it). Its geometry must come
+  from `body({ shapes, holes, rocks, drops, kind, foam })(geometry)`, which measures the distance to every bank and rock, so the shader
+  can draw shallows, foam and the rings round each splash. `src/water.js` explains the options.
+- Fountains: `spray([{ p, v, y, w, n, splash, mist }])` draws jets and drops on real arcs, all on the GPU. Give `body` the same landing
+  points as `drops`. This counts as 2 draw calls.
 - Budget: 20k triangles and 3 draw calls per landmark. No textures, no new materials, no lights. Shadows are automatic.
 - Return value may carry `obj.userData`:
   - `trees: [{ x, z, kind, s }]`, kind one of broad, oak, olive, palm, conifer, jacaranda; s = scale (1 = olive 6 m,

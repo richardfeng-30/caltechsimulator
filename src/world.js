@@ -5,7 +5,7 @@ import { paintGround } from './ground.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees, buildGrass } from './trees.js';
 import { buildLandmarks, replaced } from './landmarks/index.js';
-import { waterMaterial } from './look.js';
+import { waterMaterial, body } from './water.js';
 import { toPts, inside, area } from './geom.js';
 import { shrubbery } from './shrubs.js';
 
@@ -21,7 +21,7 @@ export async function createWorld({ data, roofs, renderer, scene, phone, only, s
   const ground = paintGround(data, field, renderer, phone, land.paint); scene.add(buildTerrain(field, ground));
   for (const a of data.areas) if (a.k === 'water' && !['Turtle Pond', 'Caltech Pond', 'Gene Pool'].includes(a.name)) { // plain ponds
     const r = a.rings.map(toPts), V = THREE.Vector2; if (Math.abs(area(r[0])) > 4000) continue; const s = new THREE.Shape(r[0].map(p => new V(p[0], -p[1]))); for (const h of r.slice(1)) s.holes.push(new THREE.Path(h.map(p => new V(p[0], -p[1]))));
-    const y = Math.max(...r[0].map(p => heightAt(p[0], p[1]))) + .04; scene.add(new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0), waterMaterial())); }
+    const y = Math.max(...r[0].map(p => heightAt(p[0], p[1]))) + .04; scene.add(new THREE.Mesh(body({ shapes: [r[0]], holes: r.slice(1), kind: 0, y })(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0)), waterMaterial())); }
   await step('trees');
   const leafy = shrubbery(land.shrubs); for (const b of data.barriers) if (b.k === 'hedge') { const q = toPts(b.p); for (let i = 0; i + 1 < q.length; i++) { const a = q[i], d = q[i + 1]; leafy.row(a, d, .75, Math.min(heightAt(...a), heightAt(...d)) - .1, Math.max(heightAt(...a), heightAt(...d)) + b.h); } } // mapped hedges
   const trees = buildTrees(data, heightAt, buildings, ground, land, phone); scene.add(trees.group);

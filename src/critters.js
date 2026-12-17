@@ -4,6 +4,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { paint, solidMaterial, casts } from "./look.js";
 import { toPts, inside, rng, closest } from "./geom.js";
 import { createCharacter, LOOKS } from "./character.js";
+import { stir } from "./water.js";
 
 const sp = (r, x, y, z, a, b, c, n = 12) =>
     new THREE.SphereGeometry(r, n, Math.max(6, (n * 0.7) | 0))
@@ -188,10 +189,11 @@ export function createTurtles(scene, land, fx, audio) {
           p: V(x, big.y + 0.05, z),
           v: V(0, 1, 0),
           spread: 0.6,
-          color: "#dff2ff",
+          color: "#ffffff",
           size: 0.05,
           life: 0.5,
           g: 5,
+          kind: "drop",
         },
         8,
       );
@@ -260,6 +262,7 @@ export function createTurtles(scene, land, fx, audio) {
             T.z = nz;
           } else T.to = spot(T.pond);
           paddle = 0.25 + T.v * 1.6;
+          stir.add(T.x, T.z, 0.12 + T.v * 1.6);
           T.g.position.set(
             T.x,
             T.pond.y - 0.115 + Math.sin(T.t * 1.4) * 0.012,

@@ -6,6 +6,7 @@ import { LOOKS } from "./character.js";
 import { WEATHER } from "./sky.js";
 import { MODES } from "./player.js";
 import { searchPlaces } from "./places.js";
+import { mapPainter, createMap } from "./map.js";
 
 // 24 px line icons for the ways to get around
 const ICON = {
@@ -497,41 +498,19 @@ export function createUI({ audio, touch }) {
       { cls: "menu", x: true },
     ); // hangs under the Menu button, with the campus and the HUD still in view
 
-  // ---- the map: painted once from the ground texture and the footprints
+  // ---- the map (map.js draws it): one small picture of it all for the minimap, and the big one afresh as you move about
   const map = el("canvas", {
       width: touch ? 1024 : 2048,
       height: touch ? 1024 : 2048,
     }),
-    mx = map.getContext("2d"),
     mini = $("#mini canvas"),
     mc = mini.getContext("2d");
-  let F, K;
-  ui.paintMap = (world) => {
+  let F, K, paint;
+  ui.paintMap = (world, data) => {
     F = world.field;
     K = map.width / F.W;
-    mx.drawImage(world.ground.canvas, 0, 0, map.width, map.height);
-    mx.fillStyle = "rgba(255,240,208,.24)";
-    mx.fillRect(0, 0, map.width, map.height);
-    for (const b of world.buildings.records) {
-      mx.fillStyle = b.name ? "#e9d4ad" : "#d8c6a6";
-      mx.strokeStyle = "rgba(58,42,30,.45)";
-      mx.lineWidth = K * 0.5;
-      mx.beginPath();
-      for (const r of b.plan || b.rings) {
-        r.forEach((p, i) =>
-          mx[i ? "lineTo" : "moveTo"]((p[0] - F.x0) * K, (p[1] - F.z0) * K),
-        );
-        mx.closePath();
-      }
-      mx.fill("evenodd");
-      mx.stroke();
-    }
-    mx.fillStyle = "rgba(74,100,44,.5)";
-    for (const t of world.trees.pts) {
-      mx.beginPath();
-      mx.arc((t.x - F.x0) * K, (t.z - F.z0) * K, K * 1.6, 0, 7);
-      mx.fill();
-    }
+    paint = mapPainter(world, data);
+    paint(map.getContext("2d"), F.x0, F.z0, K, map.width, map.height);
   };
   ui.minimap = (p, yaw, cam, speed) => {
     const n = mini.width,
@@ -561,142 +540,25 @@ export function createUI({ audio, touch }) {
     mc.fill();
     mc.restore();
   };
-  // The campus, drawn once when the sheet opens, with a search box and an X in the header. go({ x, z }) or go(place).
-  // spots: [name, where you arrive, where the label goes?, short label?, [dx, dz]?], the most important first.
+  // The campus, filling the sheet, with one bar over it: the title, a search box and an X. Wheel, pinch or + and - to zoom,
+  // drag to look round, tap to go there. go({ x, z }) or go(place).
+  // spots: [name, where you arrive, its middle?, short label?]. Main landmarks are bold with an orange dot, the rest small with a brown one.
   ui.showMap = (spots, places, p, yaw, go, back) => {
     const small = innerWidth < 720,
-      [X0, Z0, MW, MH] = small
-        ? [-268, -352, 622, 950]
-        : [-345, -352, 735, 950]; // from Avery House down to the track
-    const wide = Math.min(
-        innerWidth - (small ? 64 : 84),
-        (Math.max(
-          240,
-          Math.min(innerHeight * (small ? 0.9 : 0.94), 1180) - 108,
-        ) *
-          MW) /
-          MH,
-      ),
-      D = Math.min(3, Math.max(2, devicePixelRatio || 1)),
-      c = el("canvas", {
-        id: "bigmap",
-        width: Math.round(wide * D),
-        height: Math.round((wide * D * MH) / MW),
-      }),
-      x = c.getContext("2d"),
-      S = c.width / MW,
-      fs = (small ? 11 : Math.max(11.5, Math.min(14.5, wide / 44))) * D;
-    c.style.width = `${wide}px`;
-    x.fillStyle = "#b9b27e";
-    x.fillRect(0, 0, c.width, c.height);
-    x.drawImage(
-      map,
-      (X0 - F.x0) * K,
-      (Z0 - F.z0) * K,
-      MW * K,
-      MH * K,
-      0,
-      0,
-      c.width,
-      c.height,
-    );
-    x.font = `600 ${fs}px Inter, sans-serif`;
-    x.textAlign = "center";
-    x.lineJoin = "round";
-    const BRIEF = { "Red Door Cafe": "Red Door", "Fairchild Library": "Fairchild" }, // shorter still on a phone
-      LEFT = ["Parsons-Gates", "Turtle Pond"]; // and these make room for Dabney Hall and the library
-    const dot = fs * 0.24,
-      taken = [],
-      at = spots.map(([n, s, q = s, short, [dx, dz] = [0, 0]]) => [
-        (small && BRIEF[n]) || short || n,
-        (q.x - X0) * S,
-        (q.z - Z0) * S,
-        small ? 0 : dx * S,
-        small ? 0 : dz * S,
-      ]); // dx, dz: metres to slide a label off its neighbour's
-    if (small)
-      for (const [, a, b] of at)
-        taken.push([
-          a - dot * 1.1,
-          b - dot * 1.1,
-          a + dot * 1.1,
-          b + dot * 1.1,
-        ]); // on a phone every place has a dot, and its name wherever that fits
-    const last = (n) => ["Fleming Cannon", "Olive Walk"].indexOf(n);
-    at.sort((p, q) => last(p[0]) - last(q[0])); // where room is short, buildings are named first
-    for (const [n, a, b, e, f] of at) {
-      const w = x.measureText(n).width,
-        m = Math.min(
-          c.width - w / 2 - fs * 0.5,
-          Math.max(w / 2 + fs * 0.5, a + e),
-        ),
-        side = w / 2 + fs * 0.55;
-      let spot = null;
-      for (const [u, v] of [
-        ...(small ? [] : [[m, b + f]]),
-        ...(small && LEFT.includes(n) ? [[a - side, b - fs * 0.1]] : []),
-        [m, b + fs * 0.95],
-        [m, b - fs * 0.95],
-        [a + side, b],
-        [a - side, b],
-        [a + side, b + fs * 0.8],
-        [a - side, b + fs * 0.8],
-        [a + side, b - fs * 0.8],
-        [a - side, b - fs * 0.8],
-        [m, b + fs * 1.9],
-        [m, b - fs * 1.9],
-        [a + side + fs * 0.2, b + fs * 0.3],
-        [m, b + fs * 2.05],
-      ]) {
-        const r = [
-          u - w / 2 - fs * 0.12,
-          v - fs * 0.52,
-          u + w / 2 + fs * 0.12,
-          v + fs * 0.52,
-        ];
-        if (
-          r[0] > fs * 0.2 &&
-          r[2] < c.width - fs * 0.2 &&
-          !taken.some(
-            (q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1],
-          )
-        ) {
-          spot = [u, v];
-          taken.push(r);
-          break;
-        }
-      }
-      if (small || !spot) {
-        x.beginPath();
-        x.arc(a, b, dot, 0, 7);
-        x.fillStyle = palette.ink;
-        x.strokeStyle = palette.paper;
-        x.lineWidth = dot * 0.8;
-        x.stroke();
-        x.fill();
-      }
-      if (spot) {
-        x.strokeStyle = palette.paper;
-        x.lineWidth = fs * 0.3;
-        x.strokeText(n, spot[0], spot[1] + fs * 0.35);
-        x.fillStyle = palette.ink;
-        x.fillText(n, spot[0], spot[1] + fs * 0.35);
-      }
-    }
-    x.translate((p.x - X0) * S, (p.z - Z0) * S);
-    x.rotate(-yaw);
-    x.scale(D * 0.5, D * 0.5);
-    x.beginPath();
-    x.moveTo(0, -20);
-    x.lineTo(14, 16);
-    x.lineTo(0, 8);
-    x.lineTo(-14, 16);
-    x.closePath();
-    x.fillStyle = palette.orange;
-    x.strokeStyle = palette.paper;
-    x.lineWidth = 8;
-    x.stroke();
-    x.fill();
+      BAR = 62, // the bar and the gap round it, in CSS pixels
+      ext = small ? [-268, -352, 634, 950] : [-345, -352, 735, 950], // from Avery House down to the track
+      c = el("canvas", { id: "bigmap" });
+    const size = () => {
+      const w = innerWidth - 36,
+        h = small ? innerHeight - 38 : Math.min(innerHeight * 0.95, 1180) - 6,
+        k = Math.max(0.5, Math.min(w / ext[2], (h - BAR) / ext[3])); // on a short screen it stays readable, and opens round you
+      view.fit(
+        Math.round(Math.min(w, ext[2] * k)),
+        Math.round(Math.min(h, ext[3] * k + BAR)),
+        k,
+        Math.min(3, Math.max(2, devicePixelRatio || 1)),
+      );
+    };
 
     const find = el("input", {
         type: "search",
@@ -709,7 +571,8 @@ export function createUI({ audio, touch }) {
       pin = el("i", { className: "pin", hidden: true });
     let hits = [],
       on = 0,
-      dismiss = false;
+      dismiss = false,
+      ring = null; // the place the search has picked out
     for (const [k, v] of Object.entries({
       role: "combobox",
       "aria-label": "Search places",
@@ -733,20 +596,13 @@ export function createUI({ audio, touch }) {
         find.setAttribute("aria-activedescendant", l.id);
         l.scrollIntoView({ block: "nearest" });
       } else find.removeAttribute("aria-activedescendant");
-      pin.hidden =
-        !h ||
-        !find.value.trim() ||
-        h.x < X0 ||
-        h.z < Z0 ||
-        h.x > X0 + MW ||
-        h.z > Z0 + MH;
-      if (!pin.hidden) {
-        pin.style.left = `${((h.x - X0) / MW) * 100}%`;
-        pin.style.top = `${((h.z - Z0) / MH) * 100}%`;
-      }
+      ring = h && find.value.trim() && view.spot(h).on ? h : null;
+      if (ring) view.show(ring);
+      follow();
     };
     const shut = () => {
         list.hidden = pin.hidden = true;
+        ring = null;
         find.setAttribute("aria-expanded", false);
         find.removeAttribute("aria-activedescendant");
       },
@@ -810,25 +666,62 @@ export function createUI({ audio, touch }) {
         else ui.close();
       }
     }; // J and M are letters in here
-    c.onpointerdown = () => {
-      dismiss = !list.hidden;
-    };
-    c.onclick = (e) => {
-      if (dismiss) {
-        dismiss = false;
-        return;
-      }
-      const r = c.getBoundingClientRect();
-      go({
-        x: ((e.clientX - r.left) / r.width) * MW + X0,
-        z: ((e.clientY - r.top) / r.height) * MH + Z0,
+    const near = el("button", { textContent: "+", onclick: () => view.zoom(1.7) }),
+      far = el("button", {
+        textContent: "\u2212",
+        onclick: () => view.zoom(1 / 1.7),
       });
-    }; // a tap outside the list only closes it
-    ui.open("Map", el("div", { className: "mapbox" }, c, pin), {
-      cls: "map",
-      close: back,
-      tool: el("div", { className: "find" }, find, list),
+    near.setAttribute("aria-label", "Zoom in");
+    far.setAttribute("aria-label", "Zoom out");
+    const follow = () => {
+      pin.hidden = !ring;
+      if (ring) {
+        const q = view.spot(ring);
+        pin.style.left = `${q.x}px`;
+        pin.style.top = `${q.y}px`;
+      }
+      near.disabled = view.near;
+      far.disabled = view.far;
+    };
+    const view = createMap(c, {
+      paint,
+      spots,
+      places,
+      me: { x: p.x, z: p.z, yaw },
+      ext,
+      bar: BAR,
+      small,
+      onTap: (to) => {
+        if (dismiss) dismiss = false;
+        else go(to);
+      }, // a tap while the list is open only closes it
+      onView: () => follow(),
     });
+    c.addEventListener("pointerdown", () => {
+      dismiss = !list.hidden;
+      find.blur();
+    });
+    ui.open(
+      "Map",
+      el(
+        "div",
+        { className: "mapbox" },
+        c,
+        pin,
+        el("div", { className: "zoom" }, near, far),
+      ),
+      {
+        cls: "map",
+        close: (r) => {
+          removeEventListener("resize", size);
+          view.stop();
+          back?.(r);
+        },
+        tool: el("div", { className: "find" }, find, list),
+      },
+    );
+    size();
+    addEventListener("resize", size);
   };
   return ui;
 }

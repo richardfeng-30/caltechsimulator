@@ -2,7 +2,8 @@
 // metres. See README.md here for the contract. A builder that throws is reported, never silently dropped.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, paint, solidMaterial, waterMaterial, casts } from '../look.js';
+import { palette, paint, solidMaterial, casts } from '../look.js';
+import { waterMaterial, body, spray, landing, tiles } from '../water.js';
 import { area, inside, closest } from '../geom.js';
 import { shrubbery } from '../shrubs.js';
 
@@ -22,9 +23,9 @@ export async function buildLandmarks({ data, records, heightAt, only }) {
     if (only && !only.includes(name)) return;
     try {
       const { default: build } = await import(`./${name}.js`);
-      const obj = build({ THREE, data, records, byId, building: byId.get(ids[0]), heightAt, palette, paint, mergeGeometries, area, inside, closest, material: solidMaterial(), water: waterMaterial(), casts, leafy });
+      const obj = build({ THREE, data, records, byId, building: byId.get(ids[0]), heightAt, palette, paint, mergeGeometries, area, inside, closest, material: solidMaterial(), water: waterMaterial(), body, spray, landing, tiles, casts, leafy });
       obj.name = `landmark:${name}`; group.add(obj); let tris = 0, calls = 0;
-      obj.traverse(o => { if (o.isMesh) { calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.count ?? 1); if (o.material !== waterMaterial() && !o.userData.depth) casts(o); } });
+      obj.traverse(o => { if (o.isMesh) { calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.count ?? 1); if (o.material.userData.water) { o.frustumCulled = false; o.onAfterRender = () => { o.frustumCulled = true; o.onAfterRender = () => {}; }; } else if (!o.userData.depth) casts(o); } }); // water is drawn once behind the loading screen, so that its shaders never stall a walk
       built[name] = { tris, calls }; const u = obj.userData;
       for (const k of ['trees', 'paint', 'keep', 'solids', 'lamps']) if (u[k]) out[k].push(...u[k]);
       if (u.update) out.updates.push(u.update);

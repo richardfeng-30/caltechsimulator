@@ -8,7 +8,7 @@ const STONE = { '-1': ['#5b6167', '#575d63', '#5f656b', '#545a60'], 1: ['#4c6079
 const PANE = ['#34404a', '#3d4a54', '#2f3a43', '#465460'], STEEL = '#c8d0d4', LEAF = ['#5d7a3c', '#6b8a45', '#54703a'];
 
 export default function build(ctx) {
-  const { THREE, building, heightAt, paint, mergeGeometries, material, water } = ctx;
+  const { THREE, building, heightAt, paint, mergeGeometries, material, water, body, spray } = ctx;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
 
   // ---- a soup of flat faces, grouped by colour and glow, painted and merged at the end
@@ -148,7 +148,8 @@ export default function build(ctx) {
   const pond = ctx.data.areas.find(a => a.name === 'Caltech Pond').rings[0], PZ0 = 94.95, PZ1 = 110.15, BX = -60.4, WW = 1.89, WE = 1.72;
   const east = [[BX, PZ0]]; for (let i = 0; i < pond.length; i += 2) if (pond[i] > -45) east.push([pond[i], pond[i + 1]]); east.push([BX, PZ1]);
   const V = (x, z) => new THREE.Vector2(x, -z), sheet = (pts, y) => new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => V(...p)))).rotateX(-Math.PI / 2).translate(0, y, 0);
-  const pool = mergeGeometries([sheet([[-90.35, PZ0], [BX, PZ0], [BX, PZ1], [-90.35, PZ1]], WW), sheet(east, WE)]), waterMesh = new THREE.Mesh(pool, water);
+  const pool = mergeGeometries([sheet([[-90.35, PZ0], [BX, PZ0], [BX, PZ1], [-90.35, PZ1]], WW), sheet(east, WE)]), SX = -50.6, SZ = 102.5;
+  const waterMesh = new THREE.Mesh(body({ shapes: [[[-90.35, PZ0], [BX, PZ0], [BX, PZ1], [-90.35, PZ1]], east], holes: [Array.from({ length: 8 }, (_, i) => { const p = oct(7.45, 0, i); return [p[0], p[2]]; })], rocks: [[SX - 2.1, SZ, .82], [SX + 2.1, SZ, .82], [SX, SZ, .36]], drops: [[SX, SZ, 1.25]], cell: .25 })(pool), water);
   const coping = (a, b, top, w = .42) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l * w / 2, nz = dx / l * w / 2, ex = dx / l * w / 2, ez = dz / l * w / 2, r = [[a[0] - ex + nx, a[1] - ez + nz], [b[0] + ex + nx, b[1] + ez + nz], [b[0] + ex - nx, b[1] + ez - nz], [a[0] - ex - nx, a[1] - ez - nz]];
     r.forEach((p, i) => { const q = r[(i + 1) % 4]; face('#b7ad9b', [[p[0], .6, p[1]], [q[0], .6, q[1]], [q[0], top, q[1]], [p[0], top, p[1]]]); }); face('#dcd3c1', r.map(p => [p[0], top, p[1]])); solid(r, 0, top); };
   coping([-90.3, PZ0], [BX, PZ0], WW + .1); coping([-90.3, PZ1], [BX, PZ1], WW + .1); for (let i = 0; i + 1 < east.length; i++) coping(east[i], east[i + 1], WE + .1);
@@ -157,11 +158,11 @@ export default function build(ctx) {
   const ZC = 102.55, HL = 9.6, deck = z => 1.7 + .9 * (1 - ((z - ZC) / HL) ** 2), n = 18;
   for (let i = 0; i < n; i++) { const a = ZC - HL + 2 * HL * i / n, b = a + 2 * HL / n, ya = deck(a), yb = deck(b), x0 = BX - 1.45, x1 = BX + 1.45, t = .26;
     face('#ded5c4', [[x0, yb, b], [x1, yb, b], [x1, ya, a], [x0, ya, a]]); face('#c4baa8', [[x1, yb - t, b], [x1, ya - t, a], [x1, ya, a], [x1, yb, b]]); face('#c4baa8', [[x0, ya - t, a], [x0, yb - t, b], [x0, yb, b], [x0, ya, a]]); face('#a89f8f', [[x0, ya - t, a], [x1, ya - t, a], [x1, yb - t, b], [x0, yb - t, b]]); solid(rect(x0, x1, a, b), Math.min(ya, yb) - .3, Math.max(ya, yb) - .02); }
-  const SX = -50.6, SZ = 102.5; // kinetic sculpture: two pairs of long steel blades over dark stone
+  // kinetic sculpture: two pairs of long steel blades over dark stone
   const blade = (x, z, yaw, len, wide, lift, y0) => { const c = Math.cos(yaw), s = Math.sin(yaw), N = 7, pt = (k, e) => { const t = k / N, w = wide * (1 - t) ** .8 * (.55 + .45 * Math.min(1, t * 4 + .2)), f = -len * .22 + t * len; return [x + c * f - s * w * e, y0 + lift * t * t + Math.abs(e) * w * .28 * (e > 0 ? 1 : .2), z + s * f + c * w * e]; };
     for (let k = 0; k < N; k++) { face(STEEL, [pt(k, 0), pt(k + 1, 0), pt(k + 1, 1), pt(k, 1)]); face('#aab4b9', [pt(k, -1), pt(k + 1, -1), pt(k + 1, 0), pt(k, 0)]); } };
-  for (const [x, yaw] of [[SX - 2.1, 2.75], [SX + 2.1, -.35]]) { add(new THREE.CylinderGeometry(.42, .9, .5, 9).translate(x, WE + .2, SZ), '#6b665d'); blade(x, SZ, yaw, 5.0, .8, .62, WE + .5); blade(x, SZ + .1, yaw + 2.7, 3.8, .6, .12, WE + .42); for (let i = 0; i < 9; i++) { const a = i * .7, q = 1 + rnd() * .5; add(new THREE.CircleGeometry(.12 + rnd() * .2, 7).rotateX(-Math.PI / 2).translate(x + Math.cos(a) * q, WE + .012, SZ + Math.sin(a) * q), '#dbe8e8'); } }
-  add(new THREE.CylinderGeometry(.22, .4, .35, 8).translate(SX, WE + .1, SZ), '#4a4742'); add(new THREE.CircleGeometry(.62, 9).rotateX(-Math.PI / 2).translate(SX, WE + .02, SZ), '#dbe8e8'); lamps.push({ x: SX, y: WE, z: SZ });
+  for (const [x, yaw] of [[SX - 2.1, 2.75], [SX + 2.1, -.35]]) { add(new THREE.CylinderGeometry(.42, .9, .5, 9).translate(x, WE + .2, SZ), '#6b665d'); blade(x, SZ, yaw, 5.0, .8, .62, WE + .5); blade(x, SZ + .1, yaw + 2.7, 3.8, .6, .12, WE + .42); }
+  add(new THREE.CylinderGeometry(.22, .4, .35, 8).translate(SX, WE + .1, SZ), '#4a4742'); lamps.push({ x: SX, y: WE, z: SZ });
   tube([-39.2, .9, 102.7], [-39.2, 15.5, 102.7], .075, '#dcdad2', 7); add(new THREE.SphereGeometry(.16, 8, 6).translate(-39.2, 15.6, 102.7), '#d2a94e');
 
   // ---- low rose planters in the paved bays of the court lawns
@@ -173,12 +174,9 @@ export default function build(ctx) {
   for (const { hex, glow, p } of soup.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); parts.push(paint(g, hex, { glow })); }
   const out = new THREE.Group(); out.add(new THREE.Mesh(mergeGeometries(parts), material), waterMesh, jet());
 
-  function jet() { // one plume of droplets on real arcs, moved on the CPU (140 x 8 triangles)
-    const o = new THREE.OctahedronGeometry(.03).toNonIndexed().attributes.position.array, N = 140, k = o.length, pos = new Float32Array(N * k), g = new THREE.BufferGeometry(), drops = [];
-    for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = .12 + rnd() * .42, main = i < 90; drops.push({ vx: Math.cos(a) * r * (main ? .6 : 1.6), vz: Math.sin(a) * r * (main ? .6 : 1.6), vy: main ? 6.6 + rnd() * .9 : 4 + rnd() * 2, t: rnd(), s: .6 + rnd() * .9 }); }
-    const move = t => { for (let i = 0; i < N; i++) { const d = drops[i], T = d.vy / 4.9, q = ((t / T + d.t) % 1) * T, x = d.vx * q, y = d.vy * q - 4.9 * q * q, z = d.vz * q; for (let j = 0; j < k; j += 3) { pos[i * k + j] = x + o[j] * d.s; pos[i * k + j + 1] = y + o[j + 1] * d.s * 1.5; pos[i * k + j + 2] = z + o[j + 2] * d.s; } } };
-    move(0); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.computeVertexNormals(); const m = new THREE.Mesh(paint(g, '#eef6f6', { glow: .12 }), material);
-    m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.3, 0), 2.6); m.position.set(SX, WE + .25, SZ); m.onBeforeRender = () => { move(performance.now() / 1000); m.geometry.attributes.position.needsUpdate = true; }; return m;
+  function jet() { // a tall plume in a crown of low arcs
+    const p = [SX, WE + .28, SZ], fan = (n, r, up, o) => Array.from({ length: n }, (_, i) => { const a = (i + rnd() * .3) / n * 6.283; return { p, v: [Math.cos(a) * r, up * (.95 + rnd() * .1), Math.sin(a) * r], y: WE, ...o }; });
+    return spray([...fan(5, .2, 6.9, { w: .045, brk: .3, n: 26, j: .42, size: .024, splash: 8, mist: 2 }), ...fan(9, .95, 4.3, { w: .02, brk: .4, n: 9, j: .18, splash: 5, mist: .5 })], rnd);
   }
 
   // ---- what the game needs to know. The arcades are open: the walls are the core and the slabs, the tower above is a solid.
