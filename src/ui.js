@@ -51,7 +51,6 @@ export function createUI({ audio, touch }) {
     tt = setTimeout(() => toast.classList.remove("on"), 4600);
   };
   ui.hint = (t) => ui.toast(touch ? t.replace("press E", "tap the button") : t);
-  ui.found = (n, i, of) => ui.toast(n, `Landmark ${i} of ${of}`);
   ui.prompt = (p) => {
     act = p;
     prompt.hidden = !p;
