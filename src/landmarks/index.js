@@ -9,6 +9,8 @@ import { area, inside, closest } from '../geom.js';
 export const LANDMARKS = {
   'caltech-hall': ['w44635068'], 'turtle-pond': [], 'beckman-auditorium': ['w30086742'], 'beckman-mall': [], athenaeum: ['r364267'],
   'olive-walk': [], 'red-door': ['w726013375'], annenberg: ['w44635014'], 'fairchild-library': ['w44635080'], 'murder-alley': [],
+  'south-houses': ['r10129302', 'r10130305', 'w32735459', 'w32735471'], 'north-houses': ['w32735362', 'w32735342', 'w32735305'], avery: ['r364262'], moore: ['w30086749'], 'beckman-institute': ['r333928'], bechtel: ['r9162392'],
+  chen: ['w1047787606'], resnick: ['w1478497309'], ramo: ['w30086730'],
 };
 export const replaced = new Set(Object.values(LANDMARKS).flat());
 

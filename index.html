@@ -51,6 +51,13 @@
 <div id="sheet" hidden><div class="paper" role="dialog" aria-modal="true"><header><h2></h2><button id="close">Done</button></header><div id="body"></div></div></div>
 <div id="fade"></div>
 <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
-<script type="module" src="src/main.js"></script>
+<script>
+  function noStart() { // a source file did not arrive, so none of the code that reports errors is running
+    document.getElementById('status').textContent = 'Could not load the campus. Check your connection, then press Retry.';
+    document.getElementById('loading').classList.add('failed');
+    const retry = document.getElementById('retry'); retry.onclick = () => location.reload(); retry.hidden = false;
+  }
+</script>
+<script type="module" src="src/main.js" onerror="noStart()"></script>
 </body>
 </html>

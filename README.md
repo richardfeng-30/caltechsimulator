@@ -49,7 +49,8 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 - `src/loading.js` is the loading screen: the list is in `index.html`, the 3D model of campus behind it is built in
   `src/model.js` and drawn by `src/model-view.js` in a worker, so it keeps moving while the page is busy.
 - `src/look.js` holds the palette and the shared lighting. `src/sky.js` holds time of day and weather.
-- `src/landmarks/` has one file per landmark. Its README explains how to add another.
+- `src/landmarks/` has one file per landmark, or per group of houses that share a style. Its README explains how to add
+  another.
 - `labs/landmark.html` shows landmarks with a free camera (`?only=turtle-pond`).
 - `tools/bake_caltech.py` rebuilds `data/caltech.json` from OpenStreetMap and USGS. `tools/bake_roofs.py` (needs
   `shapely`) rebuilds the hip roofs.
@@ -57,9 +58,10 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 
 ## Accuracy
 
-Streets, paths, footprints and terrain come from real data. The nine landmarks were modelled by hand from photographs.
-Other buildings have generic facades. Building heights are partly estimated, many trees are scattered by rule, and the
-clutter in Murder Alley (pipes, tanks, dumpsters) is invented along the real service road.
+Streets, paths, footprints and terrain come from real data. The landmarks, shown in orange on the map, were modelled
+by hand from photographs; backs and courtyards that no photo shows are guesses. Other buildings have generic facades.
+Building heights are partly estimated, many trees are scattered by rule, and the clutter in Murder Alley (pipes, tanks,
+dumpsters) is invented along the real service road.
 
 ## Credits
 

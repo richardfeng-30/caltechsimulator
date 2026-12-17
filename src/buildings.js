@@ -16,14 +16,15 @@ const ARCH = {
   shop:    { wall: '#bfb5a3', trim: '#a49a88', roof: '#9f988b', win: 0, ww: 1.8, gap: 3.4, wh: .3 },
   house:   { wall: '#e6dcc6', trim: '#f6f0e2', roof: '#8f8577', win: 0, ww: 1.1, gap: 1.9, wh: .46 },
 };
-const ID = { // id -> [archetype, overrides]
-  w30086690: ['modern', { wall: '#dccfb6', win: 3 }], w30086723: ['mid', { win: 2 }], w30086726: ['mid', { wall: '#e3dccd', trim: '#eee8db', win: 4, ww: 1.5, gap: 1.0, wh: .74, eave: 1.9 }], w30086730: ['mid', { wall: '#e3dccd', trim: '#eee8db', win: 4, ww: 1.5, gap: 1.0, wh: .74, eave: 1.9 }], w30086749: ['modern', { wall: '#d8c4a4' }],
+const ID = { // id -> [archetype, overrides]; name renames it in the game, tiled keeps the tiled roof over a landmark's own walls
+  w30086690: ['modern', { wall: '#dccfb6', win: 3 }], w30086723: ['mid', { win: 2 }], w30086726: ['mid', { wall: '#e3dccd', trim: '#eee8db', win: 4, ww: 1.5, gap: 1.0, wh: .74, eave: 1.9 }], w30086730: ['mid', { name: 'Ramo Auditorium', wall: '#e3dccd', trim: '#eee8db', win: 4, ww: 1.5, gap: 1.0, wh: .74, eave: 1.9 }], w30086749: ['modern', { wall: '#d8c4a4' }],
   w30086758: ['mid', {}], w30086767: ['mid', { wall: '#d9d0be' }], w30086769: ['mid', {}], w30086775: ['glass', { wall: '#c9c1b0' }], w44634949: ['mid', { win: 5 }], w44634950: ['modern', {}],
   w44634965: ['mid', {}], w44634969: ['mid', { win: 2 }], w44634973: ['modern', { wall: '#c4623a', trim: '#b4552f', win: 2 }], w44634983: ['shop', {}], w44634987: ['shop', { wall: '#b3a78f' }],
-  w44634991: ['mission', {}], w44635008: ['modern', { wall: '#dccfb6' }], w45094662: ['mission', { win: 1 }], w44635054: ['shop', { wall: '#d8ccb4', win: 4, ww: 2.4, gap: 2.4 }], w44635056: ['mid', { win: 4 }], w44635062: ['mid', {}],
+  w44634991: ['mission', {}], w44635008: ['modern', { wall: '#dccfb6' }], w160068426: ['mission', { h: 3.4 }], w45094662: ['mission', { win: 1 }], w44635054: ['shop', { wall: '#d8ccb4', win: 4, ww: 2.4, gap: 2.4 }], w44635056: ['mid', { win: 4 }], w44635062: ['mid', {}],
   w44635071: ['mission', { win: 0 }], w44635077: ['mission', { win: 0 }], w44635063: ['mid', { win: 2 }], w44635065: ['mid', { win: 2 }], w44635196: ['parking', {}], w30794560: ['parking', {}], w30794564: ['parking', {}],
-  w45095035: ['mission', {}], w1047787606: ['glass', { wall: '#c9b79a' }], w1058026917: ['glass', { wall: '#d2c6b0' }], w1478497309: ['glass', { wall: '#a98a62', trim: '#c7a77b' }], r10138079: ['modern', { wall: '#e0d3ba', win: 3, gap: .5 }],
-  r10130305: ['mission', { h: 10 }], r9162392: ['dorm', { win: 0 }], r333928: ['mission', {}], r364262: ['dorm', {}], w45095034: ['shop', {}], w30794553: ['parking', {}],
+  w45095035: ['mission', {}], w1047787606: ['glass', { name: 'Chen Neuroscience Building', wall: '#c9b79a' }], w1058026917: ['glass', { wall: '#d2c6b0' }], w1478497309: ['glass', { name: 'Resnick Sustainability Institute', wall: '#a98a62', trim: '#c7a77b' }], r10138079: ['modern', { wall: '#e0d3ba', win: 3, gap: .5 }],
+  r10129302: ['mission', { tiled: 1 }], r10130305: ['mission', { h: 10, tiled: 1 }], w32735459: ['mission', { h: 10, tiled: 1 }], w32735471: ['mission', { h: 9.8, tiled: 1 }],
+  w32735362: ['dorm', { h: 7.4 }], w32735342: ['dorm', { h: 7.4 }], w32735305: ['dorm', { h: 7.4 }], r9162392: ['dorm', { win: 0 }], r333928: ['mission', {}], r364262: ['dorm', { h: 7.6 }], w45095034: ['shop', {}], w30794553: ['parking', {}],
 };
 const OLD = (x, z) => x > -262 && x < 262 && z > -5 && z < 205; // the 1920s-30s campus
 const HOUSE_WALLS = ['#e9dcc0', '#d9c7a3', '#cfd2c0', '#e7cfae', '#d5dadb', '#c9a67e', '#f0e8d8', '#b9c0ab'], HOUSE_ROOFS = ['#8d8273', '#77706a', '#a3654a', '#9a7a5e', '#b5603c', '#6e6a66'];
@@ -71,15 +72,15 @@ export function buildBuildings(data, roofs, heightAt, skip) {
     if (an === 'house') { st.wall = HOUSE_WALLS[Math.floor(j * 8)]; st.roof = HOUSE_ROOFS[Math.floor(hash(b.id + 'r') * 6)]; }
     const roof = roofs[b.id], h = house && !b.lv ? (shed ? 2.8 : j < 0.62 ? 3.9 : 6.4) : st.h || b.h;
     const base = g[g.length >> 1], foot = g[0] - 0.8, top = base + h, pitch = an === 'house' ? 0.45 : 0.4;
-    const rec = { id: b.id, name: b.name, rings, base, top, h, pitch: roof ? pitch : 0, rise: roof ? roof.m * pitch : 0, box: [x0, z0, x1, z1], cx, cz, area: A };
+    const rec = { id: b.id, name: st.name || b.name, rings, base, top, h, pitch: roof ? pitch : 0, rise: roof ? roof.m * pitch : 0, box: [x0, z0, x1, z1], cx, cz, area: A };
     records.push(rec); grid.add(rec, x0, z0, x1, z1);
-    if (skip.has(b.id)) continue;
+    const own = skip.has(b.id); if (own && !(st.tiled && roof)) continue;
     const key = `${Math.floor(cx / CHUNK)},${Math.floor(cz / CHUNK)}`; if (!chunks.has(key)) chunks.set(key, new Batch());
     const B = chunks.get(key), wall = lin(st.wall, 0.95 + j * 0.1), trim = lin(st.trim);
     const fh = house ? 3 : b.lv ? Math.min(4.6, Math.max(3, h / b.lv)) : h / Math.max(1, Math.round(h / 3.9)), bay = st.ww + st.gap * (house ? 0.9 + j * 0.5 : 1);
     const s = [fh, st.ww, bay, 0], w = [shed ? 5 : st.win, st.wh, j * 91.7, an === 'house' ? 0 : 1];
     if (roof) {
-      for (const r of rings) walls(B, r, foot, top, base, wall, 1, s, w);
+      if (!own) for (const r of rings) walls(B, r, foot, top, base, wall, 1, s, w);
       const t = roof.t, rc = lin(an === 'house' ? st.roof : st.tile || C.tile, 0.93 + j * 0.14), y0 = top - 0.6 * pitch, e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
       for (let i = 0; i < t.length; i += 9) {
         const p = [0, 3, 6].map(k => [t[i + k] / 10, y0 + t[i + k + 2] / 10 * pitch, t[i + k + 1] / 10]);

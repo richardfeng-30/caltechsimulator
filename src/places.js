@@ -1,11 +1,12 @@
 // places.js: everything with a name that you can search for on the map, and where to stand when you get there.
 import { toPts, inside, centroid, closest } from './geom.js';
 
-const ALSO = { 'Caltech Hall': 'millikan library', 'Caltech Hall roof': 'millikan top pumpkin', 'Turtle Pond': 'turtles', 'Red Door Cafe': 'coffee', 'Fairchild Library': 'sherman sfl', 'Annenberg Center': 'cs cms computer science', 'Murder Alley': 'shortcut' };
+const ALSO = { 'Caltech Hall': 'millikan library', 'Caltech Hall roof': 'millikan top pumpkin', 'Turtle Pond': 'turtles', 'Red Door Cafe': 'coffee', 'Fairchild Library': 'sherman sfl', 'Annenberg Center': 'cs cms computer science', 'Murder Alley': 'shortcut', 'Beckman Mall': 'court of man', 'Venerable House': 'ruddock north houses', 'Page House': 'north houses', 'Lloyd House': 'north houses', 'Fleming House': 'south houses', 'Ricketts House': 'south houses skurve', 'Dabney House': 'south houses darb', 'Blacker House': 'south houses mole',
+  'Resnick Sustainability Institute': 'center rsi', 'Moore Laboratory': 'radio telescope dish electrical engineering', 'Ramo Auditorium': 'baxter lecture hall humanities', 'Chen Neuroscience Building': 'tianqiao chrissy research institute', 'Braun Athletic Center': 'gym pool sports', 'Brown Gym': 'basketball sports', 'North Field': 'soccer baseball sports', 'Track': 'south field running sports' };
 const words = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’.]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
 const same = s => words(s).filter(w => w !== 'the' && w !== 'sherman').join(' '), SHORT = { blvd: 'boulevard', rd: 'road', pkwy: 'parkway', lab: 'laborator', labs: 'laborator' };
 
-// spots: [[name, spot, label position?]] first; then buildings, areas and streets from the map data.
+// spots: [[name, spot or building id, label position?]] first; then buildings, areas and streets from the map data.
 export function listPlaces({ data, records, spots, isFree, lim }) {
   const out = [], have = new Map(), ok = (x, z) => Math.abs(x) < lim && Math.abs(z) < lim;
   const add = (name, o) => { const k = same(name); if (!k || have.has(k)) return; const w = words(name), p = { name, w: [...w, ...words(ALSO[name] || '')], first: w.join(' '), initials: w.map(v => v[0]).join(''), ...o }; have.set(k, p); out.push(p); };
@@ -19,7 +20,7 @@ export function listPlaces({ data, records, spots, isFree, lim }) {
     const along = (p, step, f) => { for (let i = 0; i + 1 < p.length; i++) { const [a, c] = [p[i], p[i + 1]], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n = Math.max(1, Math.ceil(L / step)); for (let k = 0; k <= n; k++) f(a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n, (c[1] - a[1]) / L, (a[0] - c[0]) / L); } };
     for (const w of walks) along(w.p, 2, (x, z) => test(x, z, w.foot ? 0 : 4)); along([...rings[0], rings[0][0]], 3, (x, z, nx, nz) => { for (const o of [5, 3]) { test(x + nx * o, z + nz * o, 8); test(x - nx * o, z - nz * o, 8); } });
     return best ? face(...best, cx, cz) : { x: cx, z: cz }; };
-  for (const [name, s, at = s] of spots) add(name, { x: at.x, z: at.z, spot: s, top: true });
+  for (const [name, s, at = s] of spots) { const b = typeof s === 'string' && records.find(r => r.id === s); add(name, { x: at.x, z: at.z, top: true, ...(b ? { go: beside(b.rings, b.cx, b.cz) } : { spot: s }) }); }
   for (const b of records) if (b.name && ok(b.cx, b.cz)) add(b.name, { x: b.cx, z: b.cz, go: beside(b.rings, b.cx, b.cz) });
   for (const a of data.areas) { if (!a.name || a.k === 'campus') continue; const rings = a.rings.map(toPts), [cx, cz] = centroid(rings[0]); if (a.k === 'water') { if (ok(cx, cz)) add(a.name, { x: cx, z: cz, go: beside(rings, cx, cz) }); continue; }
     let q = null, bd = 1e9; const X = rings[0].map(p => p[0]), Z = rings[0].map(p => p[1]), x0 = Math.max(-lim, Math.min(...X)), x1 = Math.min(lim, Math.max(...X)), z0 = Math.max(-lim, Math.min(...Z)), z1 = Math.min(lim, Math.max(...Z)); // the open point nearest its middle

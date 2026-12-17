@@ -33,6 +33,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(204); self.end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128 # the page asks for some 50 files at once; the default of 5 resets connections
+    daemon_threads = True
+
+
 if __name__ == '__main__':
     print(f'serving {os.path.abspath(ROOT)} at http://127.0.0.1:{PORT}/')
-    http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Handler, directory=ROOT)).serve_forever()
+    Server(('127.0.0.1', PORT), functools.partial(Handler, directory=ROOT)).serve_forever()
