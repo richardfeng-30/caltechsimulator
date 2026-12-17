@@ -17,7 +17,7 @@ export const MODES = {
 
 export function createPlayer({ camera, input, heightAt, buildings, character, scene, fx, on }) {
   const pos = new THREE.Vector3(), vel = new THREE.Vector3(), rig = character.rig, bike = createBike(), scooter = createScooter(); scene.add(rig, bike.group, scooter.group); bike.group.visible = scooter.group.visible = false;
-  const st = { mode: 'walk', last: 'walk', yaw: 0, camYaw: 0, camPitch: -.1, ground: true, phase: 0, dist: 4, zoom: 1, lean: 0, speed: 0, airT: 0, fuel: 1, shake: 0, boost: 1, carry: false, throw_: 0, wave: 0, frozen: false, peak: 0, floorY: 0, look: 0, steer: 0 };
+  const st = { mode: 'walk', last: 'walk', yaw: 0, camYaw: 0, camPitch: -.1, ground: true, phase: 0, dist: 4, zoom: 1, lean: 0, speed: 0, airT: 0, fuel: 1, shake: 0, boost: 1, carry: false, throw_: 0, wave: 0, frozen: false, peak: 0, floorY: 0, look: 0, steer: 0, hid: 0 };
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), want = new THREE.Vector3(), tmp = new THREE.Vector3(), pivot = new THREE.Vector3(), eye = new THREE.Vector3(), cam = new THREE.Vector3();
   const floorAt = (x, z, y) => { let f = heightAt(x, z); for (const b of buildings.grid.at(x, z)) { if (!inside(b.rings, x, z)) continue; const t = roofAt(b, x, z); if (t > f && (t <= y + STEP || (!b.solid && y > b.top - .6))) f = t; } return f; };
   function collide() {
@@ -42,6 +42,7 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
       fx.emit({ p: tmp, v: d, spread: .35, color: ['#ffd27a', '#ff9a3c', '#ff6c0c'], hdr: 3.2, size: .15 + thrust * .06, grow: -.4, life: .13 + thrust * .07, kind: 'glow' }, 2); if (Math.random() < .4) fx.emit({ p: tmp, v: { x: d.x, y: -2.2, z: d.z }, spread: .5, color: '#d9d2c8', size: .16, grow: 4, life: .9, a: .22, drag: 1.6 }, 1); }
   }
   function update(dt) {
+    if (!(dt > 0)) return 0; // no time, no change: speeds divide by dt, and one 0 / 0 would stick in the pose and the camera for good
     dt = Math.min(dt, .05); input.poll(); const M = MODES[st.mode], free = !st.frozen;
     st.camYaw -= input.lookX; st.camPitch = Math.min(.95, Math.max(-1.35, st.camPitch - input.lookY)); st.zoom = Math.min(2.2, Math.max(.55, st.zoom + input.zoom)); input.lookX = input.lookY = input.zoom = 0;
     for (const m of ['walk', 'skip', 'bike', 'scooter']) if (input.hit(m) && free) setMode(m === st.mode ? 'walk' : m);
@@ -78,16 +79,28 @@ export function createPlayer({ camera, input, heightAt, buildings, character, sc
   }
   const heightOn = d => st.floorY === undefined ? 0 : floorAt(pos.x - Math.sin(st.yaw) * -d, pos.z - Math.cos(st.yaw) * -d, pos.y);
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), turn = (a, k) => { st.yaw = wrap(st.yaw + wrap(a - st.yaw) * Math.min(1, k)); };
+  // Where the appearance camera can stand: the facing nearest the present one with d metres of clear view, or else the longest view there is.
+  // `drawn` is checked too: landmark planting has no collision but still hides them.
+  const ray = new THREE.Raycaster();
+  function stage(d, trees, drawn) {
+    const y = st.mode === 'fly' ? pos.y : st.floorY, near = trees.filter(t => Math.hypot(t.x - pos.x, t.z - pos.z) < d + 1), low = (x, h, z) => buildings.grid.at(x, z).some(b => b.solid && h < b.top && h > b.base && inside(b.rings, x, z));
+    const open = a => { for (let s = .35; s <= d + .3; s += .15) { const x = pos.x - Math.sin(a) * s, z = pos.z - Math.cos(a) * s, k = s / d; if (solid(x, y + .72 + .28 * k, z) || low(x, y + .12 + .88 * k, z) || (s > .8 && near.some(t => Math.hypot(t.x - x, t.z - z) < .75 * t.s))) return Math.max(0, s - .35); } let m = d; for (const h of [.2, .85]) { want.set(pos.x, y + h, pos.z); tmp.set(pos.x - Math.sin(a) * d, y + 1, pos.z - Math.cos(a) * d).sub(want); ray.near = .3; ray.far = tmp.length(); ray.set(want, tmp.normalize()); const hit = ray.intersectObject(drawn, true)[0]; if (hit) m = Math.min(m, Math.max(0, hit.distance - .35)); } return m; };
+    let best = { yaw: st.yaw, d: 0 }; for (let k = 0; k < 13 && best.d < d; k++) { const yaw = wrap(st.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .52), c = Math.min(open(yaw - .57), open(yaw - .35), open(yaw - .13)); if (c > best.d + .01) best = { yaw, d: c }; } // the camera drifts between -.57 and -.13
+    best.d = Math.max(1.5, best.d); return best;
+  }
   let py = null;
   function follow(dt, M, run, moved, fly, wheels, mag) {
     if ((wheels || fly) && mag > .2 && Math.abs(input.x) < .9) st.camYaw = wrap(st.camYaw + wrap(st.yaw - st.camYaw) * Math.min(1, dt * (wheels ? .9 : 0)));
     const ey = pos.y + (st.mode === 'bike' ? 1.55 : 1.42); py = py === null || Math.abs(ey - py) > 5 ? ey : py + (ey - py) * Math.min(1, dt * (fly ? 14 : 11)); // steps and kerbs do not jolt the view
     const side = (camera.aspect < 1 ? .12 : .5) * Math.min(1, st.dist / 2.2); pivot.set(pos.x + Math.cos(st.camYaw) * side, py, pos.z - Math.sin(st.camYaw) * side); if (solid(pivot.x, pivot.y, pivot.z)) pivot.set(pos.x, py, pos.z);
     const cp = Math.cos(st.camPitch), sp = Math.sin(st.camPitch), full = M.d * st.zoom * (1 + run * .12) * (camera.aspect < 1 ? 1.5 : 1); eye.set(Math.sin(st.camYaw) * cp, -sp, Math.cos(st.camYaw) * cp); let open = full; for (let t = .3; t <= full + .25; t += .18) if (solid(pivot.x + eye.x * t, pivot.y + eye.y * t, pivot.z + eye.z * t)) { open = Math.max(.35, t - .35); break; }
+    // the line above starts beside the player, so a thin column can still stand in front of them: if it does for a moment, come round it
+    tmp.copy(pivot).addScaledVector(eye, full); tmp.x -= pos.x; tmp.y -= pos.y + .8; tmp.z -= pos.z; const L = tmp.length(); let clear = full; for (let t = .5; t < L - .2; t += .18) { const k = t / L; if (solid(pos.x + tmp.x * k, pos.y + .8 + tmp.y * k, pos.z + tmp.z * k)) { clear = t - .35; break; } }
+    st.hid = clear > 1.1 && clear < open - .6 ? st.hid + dt : 0; if (st.hid > .35) open = clear;
     st.dist = open < st.dist ? open : st.dist + (open - st.dist) * Math.min(1, dt * 2.6); cam.copy(pivot).addScaledVector(eye, st.dist); st.shake = Math.max(0, st.shake - dt * 1.6); const k = st.shake * st.shake; camera.position.copy(cam); if (k > 0) camera.position.add(tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(k * .7));
     camera.rotation.set(st.camPitch, st.camYaw, fly ? st.lean * -.07 : 0, 'YXZ'); rig.visible = st.dist > .9; bike.group.visible = st.mode === 'bike' && rig.visible; scooter.group.visible = st.mode === 'scooter' && rig.visible;
     const fov = (camera.aspect < 1 ? 74 : 54) + (moved > 0 ? run * (fly ? 14 : 6) : 0); if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
   }
-  return { pos, vel, rig, state: st, update, setMode, floorAt, solid, bike, scooter,
+  return { pos, vel, rig, state: st, update, setMode, stage, floorAt, solid, bike, scooter,
     go(x, z, y) { pos.set(x, y ?? heightAt(x, z), z); vel.set(0, 0, 0); st.ground = y === undefined; py = null; st.dist = 2; }, look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.yaw = yaw; st.camPitch = pitch; } };
 }

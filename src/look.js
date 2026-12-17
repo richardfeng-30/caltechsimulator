@@ -142,7 +142,7 @@ export function solidMaterial() {
         vec3 a = vCol * (0.94 + 0.12 * mott) * (1.0 - 0.25 * uWet * max(n.y, 0.0));
         vec3 c = lit(a, n, vWorld);
         vec3 v = normalize(cameraPosition - vWorld);
-        if (vGlow > 0.01) c += mix(uSkyMid * 0.4 * pow(1.0 - abs(dot(n, v)), 3.0), vec3(0.0), uNight) * vGlow;
+        if (vGlow > 0.01) c += mix(uSkyMid * 0.4 * pow(max(1.0 - abs(dot(n, v)), 0.0), 3.0), vec3(0.0), uNight) * vGlow;
         c = fog(c, vWorld) + vec3(1.0, 0.62, 0.28) * vGlow * uLamp * 1.5;
         gl_FragColor = vec4(c, 1.0);
       }`,
