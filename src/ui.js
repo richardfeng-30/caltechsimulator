@@ -504,6 +504,7 @@ export function createUI({ audio, touch }) {
       height: touch ? 1024 : 2048,
     }),
     mini = $("#mini canvas"),
+    north = $("#north"),
     mc = mini.getContext("2d");
   let F, K, paint;
   ui.paintMap = (world, data) => {
@@ -539,6 +540,7 @@ export function createUI({ audio, touch }) {
     mc.stroke();
     mc.fill();
     mc.restore();
+    north.style.setProperty("--n", cam.toFixed(3) + "rad"); // the map turns with the view, and north goes round the rim with it
   };
   // The campus, filling the sheet, with one bar over it: the title, a search box and an X. Wheel, pinch or + and - to zoom,
   // drag to look round, tap to go there. go({ x, z }) or go(place).
