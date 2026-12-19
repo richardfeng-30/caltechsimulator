@@ -19,7 +19,7 @@ Then open http://localhost:5390. There is no build step and nothing to install. 
 | Shift | Run, or go faster on anything |
 | Space | Jump. Press again in the air, or after stepping off a roof, to fly |
 | 1 2 3 4 | Walk, skip, bike, scooter |
-| F | Rocket boosters on or off. Space climbs, C sinks |
+| F | Rocket boosters on or off. Space climbs, C sinks. Switched off in mid-air, a parachute opens and lets you down slowly: steer with W A S D, or press Space or F to fly again |
 | E | Do the thing on screen |
 | Q, R | Wave, ring the bell |
 | S | Brake. The bike and scooter roll on by themselves |
@@ -57,7 +57,7 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 - `src/look.js` holds the palette and the shared lighting. `src/sky.js` holds time of day and weather.
 - `src/water.js` draws every pond and fountain. `src/flame.js` draws the rocket exhaust.
 - `src/trees.js` draws trees and bushes; `src/shrubs.js` turns hedges, beds and vines into leafy puffs for it.
-- `src/character.js` is everyone on campus: face, hairstyles (add new ones at the end of `LOOKS.style`), clothes, poses.
+- `src/character.js` is everyone on campus: face, hairstyles (add new ones at the end of `LOOKS.style`), clothes, poses. The parachute's canopy and harness are here too; `src/player.js` opens it, strings its lines and sets how fast it sinks (`SINK`).
 - `src/landmarks/` has one file per landmark, or per group of houses that share a style. Its README explains how to add
   another.
 - `labs/landmark.html` shows landmarks with a free camera (`?only=turtle-pond`).

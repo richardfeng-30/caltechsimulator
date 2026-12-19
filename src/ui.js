@@ -143,6 +143,8 @@ export function createUI({ audio, touch }) {
 
   const bar = $("#modes"),
     modeName = el("b"); // what you are using now, at the end of the bar
+  let using = "Walk",
+    hanging = false; // under the parachute the bar says so, and keeps what you will land on picked
   ui.modes = (cb) => {
     for (const [m, n, k] of [
       ["walk", "Walk", 1],
@@ -169,11 +171,16 @@ export function createUI({ audio, touch }) {
   ui.mode = (m) => {
     for (const b of bar.querySelectorAll("button")) {
       b.setAttribute("aria-pressed", b.dataset.m === m);
-      if (b.dataset.m === m) modeName.textContent = b.title;
+      if (b.dataset.m === m) using = b.title;
     }
+    modeName.textContent = hanging ? "Parachute" : using;
     const j = $("#touch .big");
     j.textContent = m === "fly" ? "Up" : "Jump";
     $("#touch [data-hold=down]").hidden = m !== "fly";
+  };
+  ui.chute = (open) => {
+    hanging = open;
+    modeName.textContent = open ? "Parachute" : using;
   };
   ui.clock = (h, w) => {
     const m = Math.floor(h * 60),

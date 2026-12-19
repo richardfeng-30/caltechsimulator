@@ -123,6 +123,34 @@ function packGeo() {
   for (const s of [-1, 1]) { H(at(cyl(.072, .078, .27, 14), s * .1, .27, .245), a); H(at(sph(.073, 1, .95, 1, 14, 8), s * .1, .405, .245), o); H(at(cyl(.08, .08, .035, 14), s * .1, .22, .245), o); H(at(cyl(.045, .07, .075, 12), s * .1, .10, .245), d); H(at(new THREE.BoxGeometry(.012, .13, .09), s * .185, .17, .26), o); H(line((x, y) => coatZ(x, y), [[s * .125, .07], [s * .13, .2], [s * .1, .33]], .032, .008), d); }
   return join(p);
 }
+// Worn under the parachute: straps over the shoulders and across the chest, and the little pack the canopy came out of.
+function harnessGeo() {
+  const p = [], H = (g, c, o) => p.push(paint(g, c, o)), a = '#e9e3d6', o = '#ff6c0c', d = '#4a4b4d', z = (x, y) => coatZ(x, y);
+  H(at(rough(sph(.125, .98, 1.12, .52, 16, 12), .006, { keep: true }), 0, .25, .185), a); H(at(rough(sph(.1, 1, .5, .42, 14, 8), .004, { keep: true }), 0, .335, .2), o); H(at(sph(.02, 1, 1, .6, 8, 6), 0, .29, .252), d);
+  for (const s of [-1, 1]) H(line(z, [[s * .128, .06], [s * .134, .13], [s * .13, .2], [s * .118, .28], [s * .1, .35]], .036, .008), d);
+  H(line(z, [[-.135, .2], [-.07, .204], [0, .206], [.07, .204], [.135, .2]], .032, .0095), d); H(oval(z, 0, .206, .024, .022, .013), o);
+  return join(p);
+}
+// ---- the parachute: a round canopy of puffed panels in two colours with a darker hem. player.js strings its lines.
+// Its middle is where the panels are widest; `rim` is where each line is sewn on (x > 0: their right hand's).
+const CHUTE = { n: 12, R: 1.4, H: 1.02, up: 3.05, hand: [.4, 1.13, -.04], strap: [.105, .355, .01] };
+function canopyGeo() {
+  const { n, R, H } = CHUTE, p = [], seg = 7, A = 1.72, odd = k => { const v = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v) - .5; };
+  const pt = (k, u, s) => { // panel k, u across it (0..1), s from the crown (0) to the hem (1)
+    const a = (.055 + .945 * s) * A, th = (k + u + .5) / n * 2 * PI, puff = Math.sin(u * PI) ** .8, q = Math.sin(a), r0 = R * q, w = lump(Math.sin(th) * r0 * .13, a * .09, Math.cos(th) * r0 * .13); // no two panels fill alike
+    const r = r0 * (1 + (.085 + .05 * odd(k)) * puff * q * q + .03 * w); return V(Math.sin(th) * r, H * Math.cos(a) + (.12 + .05 * odd(k + 9)) * puff * s ** 5 + .03 * w * q, -Math.cos(th) * r); // the hem lifts between the lines
+  };
+  const strip = (k, s0, s1, m, c) => { const pos = [], idx = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= seg; i++) { const q = pt(k, i / seg, s0 + (s1 - s0) * j / m); pos.push(q.x, q.y, q.z); } for (let j = 0; j < m; j++) for (let i = 0; i < seg; i++) { const b = j * (seg + 1) + i; idx.push(b, b + seg + 2, b + 1, b, b + seg + 1, b + seg + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); p.push(paint(g, c)); };
+  for (let k = 0; k < n; k++) { const c = shade(k % 2 ? '#f6ecd8' : '#ff6c0c', 1 + .14 * odd(k + 3)); strip(k, 0, .925, 12, c); strip(k, .925, 1, 2, shade(c, .78)); }
+  p.push(paint(at(sph(R * Math.sin(.055 * A) * 1.25, 1, .4, 1, 12, 6), 0, H * Math.cos(.055 * A) - .004, 0), '#c9540a'));
+  return { geo: join(p), rim: Array.from({ length: n }, (_, k) => pt(k, 0, 1)) };
+}
+export function createParachute() {
+  const { geo, rim } = canopyGeo(), group = new THREE.Group(), canopy = casts(new THREE.Mesh(geo, toonMaterial())); group.add(canopy); group.visible = false;
+  const lines = new THREE.InstancedMesh(paint(cyl(.009, .009, 1, 5).translate(0, .5, 0), '#453f3c'), solidMaterial(), rim.length + 2); lines.frustumCulled = false; lines.visible = false; // one thin rod a line, stretched from hand to hem each frame
+  return { group, canopy, lines, rim, ...CHUTE };
+}
 // ---- the body: one skin over a skeleton, so that elbows, knees and shoulders bend instead of hinging. Lengths in metres.
 const HIP = .50, HX = .09, THIGH = .235, SHIN = .21, SX = .146, SY = .352, UPPER = .20, FORE = .225, REST = .5, HEAD = .85; // FORE reaches the middle of the hand; REST is how far out the arms hang while they are modelled
 // the coat bunches above its hem and creases at the shoulders
@@ -161,7 +189,7 @@ function bodyGeo(L) {
 export function createCharacter(look = DEFAULT_LOOK, { pack = true } = {}) {
   const mat = toonMaterial(), rig = new THREE.Group(), J = (parent, x, y, z) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); return j; };
   const M = g => casts(new THREE.Mesh(g || new THREE.BufferGeometry(), mat)), body = J(rig, 0, HIP, 0), torso = J(body, 0, 0, 0), head = J(torso, 0, .465, 0); head.scale.setScalar(HEAD);
-  const headM = M(), packM = pack ? M(packGeo()) : null, eyes = new THREE.Mesh(eyesGeo(), mat); eyes.position.y = EYE; head.add(headM, eyes); if (packM) { torso.add(packM); packM.visible = false; } // worn only in the air: player.js shows it
+  const headM = M(), packM = pack ? M(packGeo()) : null, harnessM = pack ? M(harnessGeo()) : null, eyes = new THREE.Mesh(eyesGeo(), mat); eyes.position.y = EYE; head.add(headM, eyes); for (const m of [packM, harnessM]) if (m) { torso.add(m); m.visible = false; } // worn only in the air: player.js shows them
   const arms = [-1, 1].map(s => { const a = J(torso, s * SX, SY, 0); a.rotation.z = s * REST; return { a, e: J(a, 0, -UPPER, 0), s }; }), legs = [-1, 1].map(s => { const h = J(body, s * HX, 0, 0), k = J(h, 0, -THIGH, 0); return { h, k, f: J(k, 0, -SHIN, 0), s }; });
   rig.updateMatrixWorld(true); const skinM = casts(new THREE.SkinnedMesh(new THREE.BufferGeometry(), toonMaterial(true)), skinDepth); skinM.bind(new THREE.Skeleton([body, torso, ...arms.map(a => a.a), ...arms.map(a => a.e), ...legs.map(l => l.h), ...legs.map(l => l.k), ...legs.map(l => l.f)]), new THREE.Matrix4()); skinM.boundingSphere = new THREE.Sphere(V(0, .7, 0), 1.4); rig.add(skinM);
   function dress(L) { for (const [m, g] of [[headM, headGeo(L)], [skinM, bodyGeo(L)]]) { m.geometry.dispose(); m.geometry = g; } }
@@ -176,7 +204,7 @@ export function createCharacter(look = DEFAULT_LOOK, { pack = true } = {}) {
   // ---- poses: every channel eases toward its target, so modes blend into each other
   const ch = { by: 0, bz: 0, brx: 0, brz: 0, bry: 0, trx: 0, try_: 0, hrx: 0, hry: 0, hrz: 0, a0x: 0, a0z: 0, e0: 0, a1x: 0, a1z: 0, e1: 0, h0: 0, k0: 0, f0: 0, h1: 0, k1: 0, f1: 0, s0: 0, s1: 0 }, cur = { ...ch }; let blink = 0, ride = 0, kick = 0, t = Math.random() * 9;
   const S = Math.sin, C = Math.cos, TAU = Math.PI * 2;
-  // s: { mode, phase (0..1, two steps), speed 0..1, run 0..1, air, vy, lean, steer, coast (rolling: both feet on the scooter), throw_ (0..1), carry }
+  // s: { mode ('chute' under the parachute), phase (0..1, two steps), speed 0..1, run 0..1, air, vy, lean, steer, coast (rolling: both feet on the scooter), throw_ (0..1), carry, near (0..1: the ground is close) }
   function pose(s, dt) {
     t += dt; const c = { ...ch }, p = s.phase * TAU, w = Math.min(1, s.speed), m = s.mode;
     c.by = S(t * 1.7) * .006; c.a0z = -.5 + w * .18; c.a1z = -c.a0z; c.e0 = c.e1 = .24; c.s0 = -.03; c.s1 = .03; c.hry = S(t * .5) * .1 * (1 - w); c.hrz = S(t * .7) * .03;
@@ -188,6 +216,9 @@ export function createCharacter(look = DEFAULT_LOOK, { pack = true } = {}) {
       stand(c, 0, .2, -.05); stand(c, 1, .2 + go * (-.12 + .12 * Math.max(0, -S(p))), .16 + go * (-.06 - .27 * C(p)), -push * .3 * C(p)); for (const i of [0, 1]) { const gx = (i ? 1 : -1) * .17; grip(c, i, gx * C(a) + .09 * S(a), .82, -.40 - gx * S(a) + .09 * C(a)); }
     } else if (m === 'fly') {
       const f = w; c.brx = -.15 - f * 1.0; c.hrx = .1 + f * .78; c.brz = s.lean * .5; c.a0z = -.75 + f * .3; c.a1z = .75 - f * .3; c.a0x = -.1 - f * .5; c.a1x = -.1 - f * .5; c.e0 = c.e1 = .2; const k = S(t * 3.1) * .1; c.h0 = -.05 + k; c.h1 = -.18 - k; c.k0 = -.35 - k; c.k1 = -.62 + k; c.f0 = c.f1 = -.5; c.by = S(t * 2.2) * .05;
+    } else if (m === 'chute') { // hanging in the harness: hands up on the straps, legs loose, knees coming up as the ground does
+      const k = S(t * 1.6) * .07, g = s.near || 0; c.brx = .07; c.hrx = -.14 + g * .1; c.by = 0; c.s0 = -.05; c.s1 = .05; c.h0 = .24 + k + g * .3; c.k0 = -.52 - k - g * .45; c.h1 = .04 - k + g * .3; c.k1 = -.3 + k - g * .45; c.f0 = c.f1 = -.28 + g * .35;
+      for (const i of [0, 1]) grip(c, i, (i ? 1 : -1) * CHUTE.hand[0], CHUTE.hand[1], CHUTE.hand[2]);
     } else if (s.air) {
       const up = s.vy > 0; c.a0z = -1.0; c.a1z = 1.0; c.a0x = .3; c.a1x = .3; c.h0 = up ? .75 : .35; c.k0 = up ? -1.1 : -.5; c.h1 = up ? -.2 : .1; c.k1 = -.55; c.hrx = up ? .08 : -.12;
     } else if (m === 'skip') { // step-hop: the knee drives up and the same foot hops
@@ -207,7 +238,7 @@ export function createCharacter(look = DEFAULT_LOOK, { pack = true } = {}) {
     legs.forEach((l, i) => { l.h.rotation.set(q['h' + i], 0, q['s' + i]); l.k.rotation.x = q['k' + i]; l.f.rotation.x = q['f' + i]; });
     blink -= dt; if (blink < -.13) blink = 2 + Math.random() * 3.5; eyes.scale.y = blink < 0 ? .12 : 1;
   }
-  return { rig, body, torso, head, dress, pose, packM };
+  return { rig, body, torso, head, dress, pose, packM, harnessM };
 }
 
 // ---- vehicles. Wheels are children named wheel so they can roll; steer is the front assembly.
