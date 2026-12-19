@@ -13,17 +13,17 @@ Then open http://localhost:5390. There is no build step and nothing to install. 
 
 ## Controls
 
-| Keys | Action |
-| --- | --- |
-| W A S D, mouse | Move, look (scroll to zoom) |
-| Shift | Run, or go faster on anything |
-| Space | Jump. Press again in the air, or after stepping off a roof, to fly |
-| 1 2 3 4 | Walk, skip, bike, scooter |
-| F | Rocket boosters on or off. Space climbs, C sinks. Switched off in mid-air, a parachute opens and lets you down slowly: steer with W A S D, or press Space or F to fly again |
-| E | Do the thing on screen |
-| Q, R | Wave, ring the bell |
-| S | Brake. The bike and scooter roll on by themselves |
-| J, M, Esc | Journal, map (zoom and drag, search for a place, or click anywhere to go there), menu |
+| Keys           | Action                                                                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W A S D, mouse | Move, look (scroll to zoom)                                                                                                                                                 |
+| Shift          | Run, or go faster on anything                                                                                                                                               |
+| Space          | Jump. Press again in the air, or after stepping off a roof, to fly                                                                                                          |
+| 1 2 3 4        | Walk, skip, bike, scooter                                                                                                                                                   |
+| F              | Rocket boosters on or off. Space climbs, C sinks. Switched off in mid-air, a parachute opens and lets you down slowly: steer with W A S D, or press Space or F to fly again |
+| E              | Do the thing on screen                                                                                                                                                      |
+| Q, R           | Wave, ring the bell                                                                                                                                                         |
+| S              | Brake                                                                                                                                                                       |
+| J, M, Esc      | Journal, map (zoom and drag, search for a place, or click anywhere to go there), menu                                                                                       |
 
 On a phone: left thumb moves, right thumb looks, buttons do the rest.
 

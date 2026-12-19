@@ -198,7 +198,7 @@ export function createUI({ audio, touch }) {
   };
 
   // ---- sheets
-  ui.open = (title, nodes, { cls = "", close, tool, x = !!tool } = {}) => {
+  ui.open = (title, nodes, { cls = "", close, tool } = {}) => {
     if (onClose) {
       const c = onClose;
       onClose = null;
@@ -208,11 +208,7 @@ export function createUI({ audio, touch }) {
     $("#sheet header .find")?.remove();
     const shutter = $("#close");
     if (tool) shutter.before(tool);
-    shutter.classList.toggle("x", x);
-    shutter.innerHTML = x
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
-      : "Done";
-    shutter.setAttribute("aria-label", x ? `Close ${title}` : "Done");
+    shutter.setAttribute("aria-label", `Close ${title}`);
     body.replaceChildren(...[nodes].flat());
     sheet.className = cls;
     sheet.hidden = false;
@@ -318,7 +314,7 @@ export function createUI({ audio, touch }) {
           ["E", "Do the thing on screen"],
           ["Q", "Wave"],
           ["R", "Ring the bell"],
-          ["S", "Brake. The bike and scooter roll on by themselves"],
+          ["S", "Brake"],
           ["J", "Journal"],
           ["M", "Map"],
           ["Esc", "Menu"],
@@ -327,13 +323,17 @@ export function createUI({ audio, touch }) {
     for (const [k, t] of K)
       dl.append(
         el(
-          "dt",
+          "div", // a row: what it does on the left, its keys at the right edge
           {},
-          ...(touch
-            ? [el("b", { textContent: k })]
-            : k.split(" ").map((x) => el("kbd", { textContent: x }))),
+          el("dt", { textContent: t }),
+          el(
+            "dd",
+            {},
+            ...(touch
+              ? [el("b", { textContent: k })]
+              : k.split(" ").map((x) => el("kbd", { textContent: x }))),
+          ),
         ),
-        el("dd", { textContent: t }),
       );
     ui.open("Controls", dl, { close: back });
   };
@@ -502,7 +502,7 @@ export function createUI({ audio, touch }) {
           }),
         ),
       ),
-      { cls: "menu", x: true },
+      { cls: "menu" },
     ); // hangs under the Menu button, with the campus and the HUD still in view
 
   // ---- the map (map.js draws it): one small picture of it all for the minimap, and the big one afresh as you move about
@@ -675,7 +675,10 @@ export function createUI({ audio, touch }) {
         else ui.close();
       }
     }; // J and M are letters in here
-    const near = el("button", { textContent: "+", onclick: () => view.zoom(1.7) }),
+    const near = el("button", {
+        textContent: "+",
+        onclick: () => view.zoom(1.7),
+      }),
       far = el("button", {
         textContent: "\u2212",
         onclick: () => view.zoom(1 / 1.7),
