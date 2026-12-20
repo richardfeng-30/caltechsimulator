@@ -32,7 +32,7 @@ section('landmarks')
 index = (root / 'src' / 'landmarks' / 'index.js').read_text(); block = re.search(r'export const LANDMARKS = \{(.*?)\n\};', index, re.S)
 if not block: fail('src/landmarks/index.js: cannot find LANDMARKS')
 else:
-    listed = {m[1] or m[2]: re.findall(r"'([^']+)'", m[3]) for m in re.finditer(r"(?:'([a-z0-9-]+)'|\b([a-z0-9]+)): \[([^\]]*)\]", block[1])}
+    listed = {m[1] or m[2]: re.findall(r"""['"]([^'"]+)['"]""", m[3]) for m in re.finditer(r"""(?:['"]([a-z0-9-]+)['"]|\b([a-z0-9]+)):\s*\[([^\]]*)\]""", block[1])}
     files = {p.stem for p in (root / 'src' / 'landmarks').glob('*.js')} - {'index', 'shell'}
     data = json.loads((root / 'data' / 'caltech.json').read_text()); ids = {b.get('id') for b in data.get('buildings', [])}
     for n in sorted(files - set(listed)): fail(f'src/landmarks/{n}.js is not registered in LANDMARKS')

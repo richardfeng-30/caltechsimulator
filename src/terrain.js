@@ -1,47 +1,110 @@
 // terrain.js: the ground mesh and heightAt(x, z), which agree exactly (same lattice, same diagonal).
-import * as THREE from 'three';
-import { U, CHUNKS, palette } from './look.js';
+import * as THREE from "three";
+import { U, CHUNKS, palette } from "./look.js";
 
 export function makeHeightField(t) {
-  const { x0, z0, dx, dz, nx, nz, h } = t, W = dx * (nx - 1), D = dz * (nz - 1);
-  const grid = (x, z) => { // Catmull-free bilinear, clamped
-    const fx = Math.min(Math.max((x - x0) / dx, 0), nx - 1.0001), fz = Math.min(Math.max((z - z0) / dz, 0), nz - 1.0001);
-    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * nx + i;
-    return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + nx] * (1 - u) + h[k + nx + 1] * u) * v;
+  const { x0, z0, dx, dz, nx, nz, h } = t,
+    W = dx * (nx - 1),
+    D = dz * (nz - 1);
+  const grid = (x, z) => {
+    // Catmull-free bilinear, clamped
+    const fx = Math.min(Math.max((x - x0) / dx, 0), nx - 1.0001),
+      fz = Math.min(Math.max((z - z0) / dz, 0), nz - 1.0001);
+    const i = fx | 0,
+      j = fz | 0,
+      u = fx - i,
+      v = fz - j,
+      k = j * nx + i;
+    return (
+      (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) +
+      (h[k + nx] * (1 - u) + h[k + nx + 1] * u) * v
+    );
   };
-  const sx = 240, sz = 240, cx = W / sx, cz = D / sz, H = new Float32Array((sx + 1) * (sz + 1));
-  for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) H[j * (sx + 1) + i] = grid(x0 + i * cx, z0 + j * cz);
+  const sx = 240,
+    sz = 240,
+    cx = W / sx,
+    cz = D / sz,
+    H = new Float32Array((sx + 1) * (sz + 1));
+  for (let j = 0; j <= sz; j++)
+    for (let i = 0; i <= sx; i++)
+      H[j * (sx + 1) + i] = grid(x0 + i * cx, z0 + j * cz);
   const heightAt = (x, z) => {
-    const fx = Math.min(Math.max((x - x0) / cx, 0), sx - 1e-4), fz = Math.min(Math.max((z - z0) / cz, 0), sz - 1e-4);
-    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * (sx + 1) + i;
-    const a = H[k], b = H[k + 1], c = H[k + sx + 1], d = H[k + sx + 2];
-    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+    const fx = Math.min(Math.max((x - x0) / cx, 0), sx - 1e-4),
+      fz = Math.min(Math.max((z - z0) / cz, 0), sz - 1e-4);
+    const i = fx | 0,
+      j = fz | 0,
+      u = fx - i,
+      v = fz - j,
+      k = j * (sx + 1) + i;
+    const a = H[k],
+      b = H[k + 1],
+      c = H[k + sx + 1],
+      d = H[k + sx + 2];
+    return u + v <= 1
+      ? a + (b - a) * u + (c - a) * v
+      : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   };
   return { heightAt, H, x0, z0, W, D, sx, sz, cx, cz };
 }
 
 export function buildTerrain(field, ground) {
-  const { H, x0, z0, W, D, sx, sz, cx, cz } = field, pos = [], idx = [], row = sx + 1;
-  for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) pos.push(x0 + i * cx, H[j * row + i], z0 + j * cz);
-  for (let j = 0; j < sz; j++) for (let i = 0; i < sx; i++) { const a = j * row + i, b = a + 1, c = a + row, d = c + 1; idx.push(a, c, b, c, d, b); }
+  const { H, x0, z0, W, D, sx, sz, cx, cz } = field,
+    pos = [],
+    idx = [],
+    row = sx + 1;
+  for (let j = 0; j <= sz; j++)
+    for (let i = 0; i <= sx; i++)
+      pos.push(x0 + i * cx, H[j * row + i], z0 + j * cz);
+  for (let j = 0; j < sz; j++)
+    for (let i = 0; i < sx; i++) {
+      const a = j * row + i,
+        b = a + 1,
+        c = a + row,
+        d = c + 1;
+      idx.push(a, c, b, c, d, b);
+    }
   const ring = []; // apron to the horizon
   for (let i = 0; i <= sx; i++) ring.push(i);
   for (let j = 1; j <= sz; j++) ring.push(j * row + sx);
   for (let i = sx - 1; i >= 0; i--) ring.push(sz * row + i);
   for (let j = sz - 1; j >= 1; j--) ring.push(j * row);
-  const base = pos.length / 3, mx = x0 + W / 2, mz = z0 + D / 2;
-  ring.forEach(v => { const x = pos[v * 3], z = pos[v * 3 + 2];
-    const ox = Math.abs(x - mx) > W / 2 - 0.01 ? Math.sign(x - mx) : 0, oz = Math.abs(z - mz) > D / 2 - 0.01 ? Math.sign(z - mz) : 0;
-    pos.push(x + ox * 7000, pos[v * 3 + 1] - 20, z + oz * 7000); });
-  ring.forEach((v, k) => { const w = ring[(k + 1) % ring.length], s0 = base + k, s1 = base + (k + 1) % ring.length; idx.push(v, w, s0, w, s1, s0); });
+  const base = pos.length / 3,
+    mx = x0 + W / 2,
+    mz = z0 + D / 2;
+  ring.forEach((v) => {
+    const x = pos[v * 3],
+      z = pos[v * 3 + 2];
+    const ox = Math.abs(x - mx) > W / 2 - 0.01 ? Math.sign(x - mx) : 0,
+      oz = Math.abs(z - mz) > D / 2 - 0.01 ? Math.sign(z - mz) : 0;
+    pos.push(x + ox * 7000, pos[v * 3 + 1] - 20, z + oz * 7000);
+  });
+  ring.forEach((v, k) => {
+    const w = ring[(k + 1) % ring.length],
+      s0 = base + k,
+      s1 = base + ((k + 1) % ring.length);
+    idx.push(v, w, s0, w, s1, s0);
+  });
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
   const r = ground.core;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uMap: { value: ground.texture }, uCoreMap: { value: r.texture }, uCover: { value: r.cover }, uWalk: { value: new THREE.Color(palette.path) }, uRoad: { value: new THREE.Color(palette.road) }, uKerb: { value: new THREE.Color('#b5a88f') }, uMask: { value: ground.mask.texture },
-      uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uCore: { value: new THREE.Vector4(r.x0, r.z0, r.W, r.D) }, uEdge: { value: new THREE.Color(palette.ground) } },
+    uniforms: {
+      ...U,
+      uMap: { value: ground.texture },
+      uCoreMap: { value: r.texture },
+      uCover: { value: r.cover },
+      uWalk: { value: new THREE.Color(palette.path) },
+      uRoad: { value: new THREE.Color(palette.road) },
+      uKerb: { value: new THREE.Color("#b5a88f") },
+      uMask: { value: ground.mask.texture },
+      uRect: { value: new THREE.Vector4(x0, z0, W, D) },
+      uCore: { value: new THREE.Vector4(r.x0, r.z0, r.W, r.D) },
+      uEdge: { value: new THREE.Color(palette.ground) },
+    },
     vertexShader: `varying vec3 vWorld, vN; void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */`${CHUNKS}
+    fragmentShader: /* glsl */ `${CHUNKS}
       uniform sampler2D uMap, uCoreMap, uMask, uCover; uniform vec3 uWalk, uRoad, uKerb; uniform vec4 uRect, uCore; uniform vec3 uEdge;
       varying vec3 vWorld, vN;
       void main() {
@@ -73,6 +136,9 @@ export function buildTerrain(field, ground) {
         if (uWet > 0.01) { vec3 r = reflect(-v, normalize(vec3((fine - 0.5) * 0.06, 1.0, (mid - 0.5) * 0.06)));
           c = mix(c, mix(horizonColor(r), uSkyTop, smoothstep(0.0, 0.7, r.y)), (0.10 * uWet * (1.0 - g) + puddle * 0.75) * (0.15 + 0.85 * fr)); }
         gl_FragColor = vec4(fog(c, vWorld), 0.0);
-      }` });
-  const mesh = new THREE.Mesh(geo, mat); mesh.name = 'terrain'; return mesh;
+      }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = "terrain";
+  return mesh;
 }

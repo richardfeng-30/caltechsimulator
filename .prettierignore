@@ -1,0 +1,9 @@
+# Only the project's own code is formatted. Run: npx prettier@3.7.4 --write .
+vendor/
+data/
+dist/
+.snaps/
+*.md
+*.html
+*.json
+*.svg
