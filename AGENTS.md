@@ -36,12 +36,13 @@ player and everyone else, `src/sky.js` is time and weather, `src/landmarks/` has
 
 ## Code style
 
-- Most files (`main.js`, `player.js`, `character.js`, `audio.js`, `style.css`, the landmarks) are dense: many
-  statements on one line. Match the file you are in. `src/ui.js` and `src/critters.js` are prettier-formatted;
-  keep them that way.
-- **Never add a `//` comment in the middle of a dense line.** It comments out every statement after it, and
-  `node --check` still passes. Comments go on their own line or at a true line end.
-- Make small, exact edits. Do not reformat a file you are only changing one thing in.
+- All scripts and the stylesheet are formatted with Prettier 3.7.4 on its default settings (`.prettierrc.json`
+  is empty on purpose; `.prettierignore` leaves out vendored code, data, Markdown and HTML). After editing, run
+  `npx prettier@3.7.4 --write .` or let your editor's Prettier do it. GitHub fails a pull request that is not
+  formatted. This is a tool you run, not a dependency: the game itself still installs nothing.
+- Shader code lives in template strings, which Prettier leaves alone, so those lines are still long and dense.
+  In them, **never add a `//` comment in the middle of a line**: it comments out the rest of the line.
+- Make small, exact edits, and keep a change to what it is about.
 - Run `python3 tools/check.py` before you call anything done. It parses every script, checks every import, the
   landmark registry, the map data and the pages, and catches a comment that swallows code. GitHub runs the same
   check on every pull request. It cannot see: there is no test suite beyond it, so you still have to look.

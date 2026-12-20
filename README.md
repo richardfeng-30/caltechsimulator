@@ -77,7 +77,13 @@ Before opening a pull request, run the check (it needs Python 3 and Node 20 or n
 python3 tools/check.py
 ```
 
-GitHub runs the same check on every pull request.
+The code is formatted with Prettier on its default settings. Format what you changed with:
+
+```bash
+npx prettier@3.7.4 --write .
+```
+
+GitHub runs both on every pull request.
 
 ## Accuracy
 
@@ -86,6 +92,15 @@ by hand from photographs; backs and courtyards that no photo shows are guesses. 
 They are kept to four floors at most, lower than some really are, so that the landmarks stand out (`heightOf` in
 `src/geom.js`). Many trees are scattered by rule, and the clutter in Murder Alley (pipes, tanks,
 dumpsters) is invented along the real service road.
+
+## Licence
+
+- **Code:** MIT, see `LICENSE`. That covers the game's own code and the campus toolkit it started from.
+- **Map data:** `data/caltech.json` and `data/roofs.json` are derived from OpenStreetMap and are made available
+  under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not MIT. If you publish
+  a changed copy of them, it must stay under the ODbL and keep the credit.
+- **Names:** "Caltech" and the names of its buildings belong to their owners. The licence does not cover them, and
+  this project is not affiliated with or endorsed by Caltech.
 
 ## Credits
 

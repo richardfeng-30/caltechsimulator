@@ -5,6 +5,7 @@
 ## How it was checked
 
 - [ ] `python3 tools/check.py` passes
+- [ ] Formatted with `npx prettier@3.7.4 --write .`
 - [ ] Loaded the game (`python3 tools/serve.py 5390`) and the browser console is clean
 - [ ] For anything in the HUD or menus: looked at a phone-sized window (375 × 812) as well as desktop
 

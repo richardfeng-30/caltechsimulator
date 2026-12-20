@@ -84,7 +84,7 @@ To fix a landmark that looks wrong, take a snapshot before you change anything, 
 complaint in hand, so there is a before and an after to show.
 
 Several landmarks can be built at once, one person or agent per building, because each has its own file. The only
-shared edits are one line in `index.js` and one entry in `ID`: keep them to that line, and re-read the file just
+shared edits are one entry in `LANDMARKS` in `index.js` and one in `ID`: keep them to that entry, and re-read the file just
 before you change it.
 
 Sides and courtyards that no photograph shows are guesses. Say which in the pull request, and include a photograph
