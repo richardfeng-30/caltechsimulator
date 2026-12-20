@@ -64,7 +64,7 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 - `labs/landmark.html` shows landmarks with a free camera (`?only=turtle-pond`).
 - `tools/bake_caltech.py` rebuilds `data/caltech.json` from OpenStreetMap and USGS. `tools/bake_roofs.py` (needs
   `shapely`) rebuilds the hip roofs.
-- `DESIGN.md` records the brief and the choices made.
+- `DESIGN.md` is the design system: the look, the palettes, the interface and the budgets.
 
 ## Working with a coding agent
 
