@@ -5,3 +5,6 @@ dist/
 node_modules/
 **/.DS_Store
 **/._.DS_Store
+.claude/skills/campus-simulator/
+.claude/skills/campus-landmarks/
+.claude/settings.local.json
