@@ -71,6 +71,14 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 `AGENTS.md` tells a coding agent how to run, check and change the project (Claude Code reads it through `CLAUDE.md`).
 To add or fix a building, `src/landmarks/README.md` has the rules and a step-by-step way of working.
 
+Before opening a pull request, run the check (it needs Python 3 and Node 20 or newer, and installs nothing):
+
+```bash
+python3 tools/check.py
+```
+
+GitHub runs the same check on every pull request.
+
 ## Accuracy
 
 Streets, paths, footprints and terrain come from real data. The landmarks listed in `src/landmarks/` were modelled

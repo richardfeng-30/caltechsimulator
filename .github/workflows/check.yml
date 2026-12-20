@@ -1,0 +1,20 @@
+# Runs the project's own check on every pull request and on every push to main.
+# It reads the code; it does not run the game. See tools/check.py for what it covers.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --version && python3 --version
+      - run: python3 tools/check.py

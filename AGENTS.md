@@ -25,8 +25,8 @@ You can see your own work. The server accepts snapshots from the page:
 - `?q=low|medium|high` sets quality. The game saves state in `localStorage` under keys starting `td.`
   (`td.at` is the last position): clear them after a test, or the next load starts where your test ended.
 
-Before you call a change done: reload, read the browser console for errors, look at a snapshot, and for anything in
-the HUD or menus check a phone-sized window (375 × 812) as well as desktop.
+Before you call a change done: run `python3 tools/check.py`, reload, read the browser console for errors, look at a
+snapshot, and for anything in the HUD or menus check a phone-sized window (375 × 812) as well as desktop.
 
 ## Where things are
 
@@ -42,7 +42,9 @@ player and everyone else, `src/sky.js` is time and weather, `src/landmarks/` has
 - **Never add a `//` comment in the middle of a dense line.** It comments out every statement after it, and
   `node --check` still passes. Comments go on their own line or at a true line end.
 - Make small, exact edits. Do not reformat a file you are only changing one thing in.
-- Syntax check a module with `node --check` on a copy named `.mjs`. There is no test suite; the check is looking.
+- Run `python3 tools/check.py` before you call anything done. It parses every script, checks every import, the
+  landmark registry, the map data and the pages, and catches a comment that swallows code. GitHub runs the same
+  check on every pull request. It cannot see: there is no test suite beyond it, so you still have to look.
 - HUD and menu styling follows one system (see `.paper`, `#tips`, `kbd` in `src/style.css`): white background,
   black 2px border with a thicker bottom edge, pill or rounded corners, bold Inter text, no shadows, orange
   (`--orange`) for the selected item.
