@@ -49,10 +49,11 @@ player and everyone else, `src/sky.js` is time and weather, `src/landmarks/` has
 
 ## Landmarks
 
-`src/landmarks/README.md` is the contract: one file per landmark, registered in `src/landmarks/index.js`, one merged
-geometry, at most 20k triangles and 3 draw calls, no textures, no new materials, no lights. Shared facts about a
-building go in `ID` in `src/buildings.js`. Because each landmark is its own file, several agents can work on
-different landmarks at once without touching the same file.
+`src/landmarks/README.md` is the contract, and its last section ("How to build or fix one") is the way of working:
+follow it for any "add this building" or "this building looks wrong" task. In short: one file per landmark,
+registered in `src/landmarks/index.js`, one merged geometry, at most 20k triangles and 3 draw calls, no textures,
+no new materials, no lights. Shared facts about a building go in `ID` in `src/buildings.js`. Because each landmark
+is its own file, several agents can work on different landmarks at once without touching the same file.
 
 Model from photographs you look at; never import a photo, a third-party model or map tiles into the repository.
 
@@ -69,23 +70,3 @@ baked files come from OpenStreetMap and are under the ODbL; the code is MIT.
 - Do not copy code, shaders, assets, data, names or UI from other campus simulators.
 - Do not commit, push or rewrite history unless the person you are working for asks. Never put a real email
   address, name or key into a file.
-
-## Skills
-
-The project was built with two agent skills from stanfordsimulator.com. They state no licence, so they are fetched
-rather than stored in this repository:
-
-```bash
-python3 tools/get_skills.py
-```
-
-This unpacks them into `.claude/skills/` (git-ignored), where Claude Code loads them by itself. Any other agent can
-read the same files as plain instructions.
-
-- **campus-landmarks** (`.claude/skills/campus-landmarks/SKILL.md`): build or fix landmark buildings from real
-  photos, one subagent per building. Use it for any "add this building" or "this building looks wrong" task.
-- **campus-simulator** (`.claude/skills/campus-simulator/SKILL.md` and `references/`): the wider method, with
-  references on the look, the data pipeline, performance and a release checklist.
-
-The skills are written for any campus. Where they and this file disagree (file names, the snapshot helpers, the
-budgets, the style), this file and `src/landmarks/README.md` win.

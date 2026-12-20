@@ -69,14 +69,7 @@ Netlify or itch.io. Keep the OpenStreetMap credit visible.
 ## Working with a coding agent
 
 `AGENTS.md` tells a coding agent how to run, check and change the project (Claude Code reads it through `CLAUDE.md`).
-The two agent skills the project was built with are fetched, not stored here:
-
-```bash
-python3 tools/get_skills.py
-```
-
-They land in `.claude/skills/`: **campus-landmarks** for adding or fixing a building, **campus-simulator** for the
-wider method.
+To add or fix a building, `src/landmarks/README.md` has the rules and a step-by-step way of working.
 
 ## Accuracy
 
