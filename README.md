@@ -1,7 +1,8 @@
 # Caltech Simulator
 
-A small, walkable Caltech in the browser: golden hour, changing weather, turtles, a cannon and frozen pumpkins.
-Unofficial fan project, not affiliated with or endorsed by Caltech.
+A walkable, 1:1 stylised Caltech in your browser. Wander around Turtle Pond, swing by Red Door, fly over Caltech Hall.
+
+Not affiliated with Caltech.
 
 ## Run it
 
